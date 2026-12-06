@@ -31,28 +31,28 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.3/terragrunt_darwin_amd64.tar.gz",
-      "checksum": "E6D6770D33ECE6CC3681E237D4FF3F6A92E5DE35179679AC30CC80CB8FD7E339",
+      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.4/terragrunt_darwin_amd64.tar.gz",
+      "checksum": "215FFC5CFAF170560890B9AA71EFCF099840DB3995FF6F79219C2B1809A74CB7",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.3/terragrunt_darwin_arm64.tar.gz",
-      "checksum": "1BF085E1F02497DBBD0A84B53F9E9DA4E2F5674A79620455ABFD2D93BD33D90C",
+      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.4/terragrunt_darwin_arm64.tar.gz",
+      "checksum": "3ED59DD304D5F581419ABFB0130A2B872B50EEF7FE3E020C6FAF3E7E802957C8",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.3/terragrunt_linux_amd64.tar.gz",
-      "checksum": "F975736BB03AD3B0242DF920A213656510E6294E507782453DA01045C00BEF41",
+      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.4/terragrunt_linux_amd64.tar.gz",
+      "checksum": "A1DCD0977C1553F4F9DE047F51B9D48E45D618A9AA2505EF68AFD161DC744F5F",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.3/terragrunt_linux_arm64.tar.gz",
-      "checksum": "9080E4C36871F6222034179BDC6D6B22CD26B964DBFD9BCCC47E10221BDCDE8D",
+      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.4/terragrunt_linux_arm64.tar.gz",
+      "checksum": "2EE4042EF579CD6DBE5DD2ADB8DD083C986165731C3D0F7E51BE4CDB2BAA0405",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.3/terragrunt_windows_amd64.exe.tar.gz",
-      "checksum": "80D83B9C4BE9A47B4E733119AD4A396F6686F49CD1A15F6CDF87BC73D349CDFF",
+      "id": "github_release/github.com/gruntwork-io/terragrunt/v1.2.4/terragrunt_windows_amd64.exe.tar.gz",
+      "checksum": "20C0FED0A62F88053BF78C062DD02136E6FFDBF3D6393D0481632C1B9CA27EA5",
       "algorithm": "sha256"
     },
     {
