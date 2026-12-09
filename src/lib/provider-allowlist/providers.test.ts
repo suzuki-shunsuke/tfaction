@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { exactVersion, isBuiltin, parseProviders } from "./providers";
+import {
+  exactVersion,
+  isBuiltin,
+  normalizeForOpenTofu,
+  parseProviders,
+} from "./providers";
 
 // Output of `terraform providers` and `tofu providers` (Terraform v1.17.3, OpenTofu v1.13.11)
 const readTestdata = (name: string) =>
@@ -118,5 +123,55 @@ describe("isBuiltin", () => {
   it("detects builtin providers", () => {
     expect(isBuiltin("terraform.io/builtin/terraform")).toBe(true);
     expect(isBuiltin("registry.terraform.io/hashicorp/null")).toBe(false);
+  });
+});
+
+describe("normalizeForOpenTofu", () => {
+  it("converts registry.terraform.io addresses in the state", () => {
+    expect(
+      normalizeForOpenTofu([
+        {
+          provider: "registry.opentofu.org/hashicorp/null",
+          constraint: "3.2.3",
+          source: "root",
+        },
+        {
+          provider: "registry.terraform.io/integrations/github",
+          constraint: "",
+          source: "state",
+        },
+        {
+          provider: "registry.terraform.io/hashicorp/null",
+          constraint: "3.2.3",
+          source: "root",
+        },
+        {
+          provider: "example.com/foo/bar",
+          constraint: "",
+          source: "state",
+        },
+      ]),
+    ).toStrictEqual([
+      {
+        provider: "registry.opentofu.org/hashicorp/null",
+        constraint: "3.2.3",
+        source: "root",
+      },
+      {
+        provider: "registry.opentofu.org/integrations/github",
+        constraint: "",
+        source: "state",
+      },
+      {
+        provider: "registry.terraform.io/hashicorp/null",
+        constraint: "3.2.3",
+        source: "root",
+      },
+      {
+        provider: "example.com/foo/bar",
+        constraint: "",
+        source: "state",
+      },
+    ]);
   });
 });

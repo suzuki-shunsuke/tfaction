@@ -82,3 +82,26 @@ const exactPattern = /^=?\s*v?([0-9]+\.[0-9]+\.[0-9]+)$/;
  */
 export const exactVersion = (constraint: string): string | undefined =>
   exactPattern.exec(constraint.trim())?.[1];
+
+const terraformRegistryPrefix = "registry.terraform.io/";
+const opentofuRegistryPrefix = "registry.opentofu.org/";
+
+/**
+ * `tofu providers` shows the provider addresses in the state as they are written.
+ * A state written by Terraform has registry.terraform.io addresses,
+ * but `tofu init` reads them as registry.opentofu.org addresses.
+ * This converts the requirements from the state in the same way.
+ */
+export const normalizeForOpenTofu = (
+  requirements: ProviderRequirement[],
+): ProviderRequirement[] =>
+  requirements.map((r) =>
+    r.source === "state" && r.provider.startsWith(terraformRegistryPrefix)
+      ? {
+          ...r,
+          provider:
+            opentofuRegistryPrefix +
+            r.provider.slice(terraformRegistryPrefix.length),
+        }
+      : r,
+  );

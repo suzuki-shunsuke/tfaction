@@ -14,6 +14,7 @@ import {
   renderLockHcl,
 } from "../../lib/provider-allowlist/lock-hcl";
 import {
+  normalizeForOpenTofu,
   parseProviders,
   type ProviderRequirement,
 } from "../../lib/provider-allowlist/providers";
@@ -72,7 +73,10 @@ const listRequirements = async (
         `failed to list required providers.\n${input.tfCommand} init output:\n${initResult.stdout}${initResult.stderr}\n${input.tfCommand} providers output:\n${result.stdout}${result.stderr}`,
       );
     }
-    return parseProviders(result.stdout);
+    const requirements = parseProviders(result.stdout);
+    return input.tfCommand === "tofu"
+      ? normalizeForOpenTofu(requirements)
+      : requirements;
   } finally {
     // Otherwise the following init would also use the empty plugin directory.
     fs.rmSync(path.join(input.workingDir, ".terraform", "plugin_path"), {

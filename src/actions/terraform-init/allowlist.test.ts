@@ -230,6 +230,33 @@ Providers required by configuration:
     ).rejects.toThrow(".terraform.lock.hcl doesn't exist");
   });
 
+  it("reads registry.terraform.io addresses in the state as registry.opentofu.org with tofu", async () => {
+    const tofuAddr = "registry.opentofu.org/hashicorp/null";
+    const executor = createExecutor(`
+Providers required by configuration:
+.
+└── provider[${tofuAddr}] 3.2.3
+
+Providers required by state:
+
+    provider[${nullAddr}]
+`);
+    await expect(
+      runWithAllowlist(
+        { ...createInput(executor, true), tfCommand: "tofu" },
+        {
+          ...allowlist,
+          getLockFile: () =>
+            Promise.resolve(lockFileContent.replace(nullAddr, tofuAddr)),
+        },
+      ),
+    ).rejects.toThrow(".terraform.lock.hcl is updated");
+    expect(fs.readFileSync(lockFile, "utf8")).toContain(
+      `provider "${tofuAddr}"`,
+    );
+    expect(fs.readFileSync(lockFile, "utf8")).not.toContain(nullAddr);
+  });
+
   it("rejects terragrunt", async () => {
     const executor = createExecutor(providersOutput);
     await expect(
