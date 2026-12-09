@@ -56,6 +56,7 @@ const escapeRegExp = (s: string): string =>
  * When the lock file has an entry for `registry.terraform.io/hashicorp/<type>` but not for
  * `registry.opentofu.org/hashicorp/<type>`, OpenTofu synthesizes the latter from the former
  * and reports conflicts with the synthesized address, so the former is also a candidate.
+ * Both have to be removed: if only the latter is removed, OpenTofu synthesizes it again from the former.
  */
 const lockAddressCandidates = (provider: string): string[] => {
   const m = /^registry\.opentofu\.org\/hashicorp\/([^/]+)$/.exec(provider);
@@ -66,8 +67,8 @@ const lockAddressCandidates = (provider: string): string[] => {
  * Removes the blocks of the given providers from the content of a dependency lock file.
  * Terraform and OpenTofu generate the lock file, so a block starts with
  * `provider "<address>" {` and ends with `}` at column 0.
- * For a provider of OpenTofu's registry in the `hashicorp` namespace without its own block,
- * the block of the same provider in Terraform's registry is removed instead
+ * For a provider of OpenTofu's registry in the `hashicorp` namespace,
+ * the block of the same provider in Terraform's registry is removed too
  * (see lockAddressCandidates).
  * `removed` is the list of the given providers whose blocks were removed.
  */
@@ -85,9 +86,10 @@ export const removeProviders = (
       );
       const next = content.replace(block, "");
       if (next !== content) {
-        removed.push(provider);
+        if (!removed.includes(provider)) {
+          removed.push(provider);
+        }
         content = next;
-        break;
       }
     }
   }

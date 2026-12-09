@@ -164,7 +164,7 @@ provider "registry.terraform.io/hashicorp/random" {
     );
   });
 
-  it("prefers the provider of OpenTofu's registry if the lock file has it", () => {
+  it("removes both providers of OpenTofu's and Terraform's registries if the lock file has both", () => {
     const lock = `provider "registry.terraform.io/hashicorp/null" {
   version = "3.2.1"
 }
@@ -177,11 +177,7 @@ provider "registry.opentofu.org/hashicorp/null" {
       "registry.opentofu.org/hashicorp/null",
     ]);
     expect(removed).toEqual(["registry.opentofu.org/hashicorp/null"]);
-    expect(content).toBe(`provider "registry.terraform.io/hashicorp/null" {
-  version = "3.2.1"
-}
-
-`);
+    expect(content).toBe("");
   });
 
   it("doesn't map providers outside the hashicorp namespace", () => {
