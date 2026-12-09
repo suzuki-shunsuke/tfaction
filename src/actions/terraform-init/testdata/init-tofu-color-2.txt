@@ -1,0 +1,22 @@
+[0m[1mInitializing the backend...[0m
+
+[0m[1mInitializing provider plugins...[0m
+- Reusing previous version of hashicorp/random from the dependency lock file
+- Reusing previous version of hashicorp/null from the dependency lock file
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to resolve provider packages[0m
+[31m│[0m [0m
+[31m│[0m [0m[0mCould not resolve provider hashicorp/random: locked provider
+[31m│[0m [0mregistry.opentofu.org/hashicorp/random 3.5.0 does not match configured
+[31m│[0m [0mversion constraint 3.5.1; must use tofu init -upgrade to allow selection of
+[31m│[0m [0mnew versions
+[31m╵[0m[0m
+
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to resolve provider packages[0m
+[31m│[0m [0m
+[31m│[0m [0m[0mCould not resolve provider hashicorp/null: locked provider
+[31m│[0m [0mregistry.opentofu.org/hashicorp/null 3.2.1 does not match configured
+[31m│[0m [0mversion constraint 3.2.2; must use tofu init -upgrade to allow selection of
+[31m│[0m [0mnew versions
+[31m╵[0m[0m

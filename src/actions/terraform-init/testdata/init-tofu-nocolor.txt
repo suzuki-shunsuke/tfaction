@@ -1,0 +1,18 @@
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing previous version of hashicorp/null from the dependency lock file
+- Reusing previous version of hashicorp/random from the dependency lock file
+- Installing hashicorp/random v3.5.0...
+- Installed hashicorp/random v3.5.0 (signed, key ID 0C0AF313E5FD9F80)
+
+Providers are signed by their developers.
+If you'd like to know more about provider signing, you can read about it here:
+https://opentofu.org/docs/cli/plugins/signing/
+
+Error: Failed to resolve provider packages
+
+Could not resolve provider hashicorp/null: locked provider
+registry.opentofu.org/hashicorp/null 3.2.1 does not match configured version
+constraint 3.2.2; must use tofu init -upgrade to allow selection of new
+versions

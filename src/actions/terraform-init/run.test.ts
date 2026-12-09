@@ -8,6 +8,7 @@ const newAppOctokit = () => ({ request: () => Promise.resolve({ data: {} }) });
 vi.mock("@actions/core", () => ({
   startGroup: vi.fn(),
   endGroup: vi.fn(),
+  info: vi.fn(),
 }));
 
 vi.mock("fs", async () => {
@@ -43,6 +44,60 @@ const createMockExecutor = () => ({
 });
 
 type MockExecutor = ReturnType<typeof createMockExecutor>;
+
+type ExecOptions = {
+  listeners?: { stdout?: (data: Buffer) => void };
+};
+
+/** Makes the mock exec fail once, writing the output to the given listeners. */
+const failOnceWithOutput = (executor: MockExecutor, output: string) => {
+  executor.exec.mockImplementationOnce(
+    (_cmd: string, _args: string[], options?: ExecOptions) => {
+      options?.listeners?.stdout?.(Buffer.from(output));
+      return Promise.resolve(1);
+    },
+  );
+};
+
+const lockFilePath = "/test/working/dir/.terraform.lock.hcl";
+
+const lockContent = `provider "registry.terraform.io/hashicorp/null" {
+  version = "3.2.1"
+  hashes = [
+    "h1:aaa=",
+  ]
+}
+
+provider "registry.terraform.io/hashicorp/random" {
+  version = "3.5.0"
+  hashes = [
+    "h1:bbb=",
+  ]
+}
+`;
+
+const lockContentWithoutNull = `provider "registry.terraform.io/hashicorp/random" {
+  version = "3.5.0"
+  hashes = [
+    "h1:bbb=",
+  ]
+}
+`;
+
+const lockConflictOutput = `Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1
+does not match configured version constraint 3.2.2; must use terraform init
+-upgrade to allow selection of new versions
+`;
+
+const checksumMismatchOutput = `Error: Failed to install provider
+
+Error while installing hashicorp/null v3.2.1: the current package for
+registry.terraform.io/hashicorp/null 3.2.1 doesn't match any of the checksums
+previously recorded in the dependency lock file
+`;
 
 const createBaseInput = (executor: MockExecutor): RunInput => ({
   isPullRequest: false,
@@ -154,17 +209,12 @@ describe("run", () => {
     expect(commitMod.create).not.toHaveBeenCalled();
   });
 
-  it("PR, init fails: retries with -upgrade", async () => {
+  it("PR, init fails because of lock conflicts: removes the conflicting providers from the lock file and retries init without -upgrade", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
     const gitMod = await import("../../lib/git");
     vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
-
-    // First init returns non-zero
-    mockExecutor.exec
-      .mockResolvedValueOnce(1) // init fails
-      .mockResolvedValueOnce(0) // init -upgrade succeeds
-      .mockResolvedValueOnce(0) // providers lock
-      .mockResolvedValueOnce(0); // providers
+    failOnceWithOutput(mockExecutor, lockConflictOutput);
 
     const input = {
       ...createBaseInput(mockExecutor),
@@ -173,15 +223,206 @@ describe("run", () => {
 
     await run(input);
 
-    // init + init -upgrade + providers lock + providers = 4 exec calls
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      lockFilePath,
+      lockContentWithoutNull,
+    );
+    // init + init + providers lock + providers = 4 exec calls
     expect(mockExecutor.exec).toHaveBeenCalledTimes(4);
     expect(mockExecutor.exec).toHaveBeenNthCalledWith(
       2,
       "terraform",
-      ["init", "-input=false", "-upgrade"],
+      ["init", "-input=false"],
       expect.objectContaining({
         comment: { token: "test-token" },
+        group:
+          "terraform init (after removing locked providers that conflict with constraints)",
       }),
+    );
+    for (const call of mockExecutor.exec.mock.calls) {
+      expect(call[1]).not.toContain("-upgrade");
+    }
+  });
+
+  it("PR, init fails for another reason: retries init once without changing the lock file", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+    const gitMod = await import("../../lib/git");
+    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    failOnceWithOutput(mockExecutor, checksumMismatchOutput);
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+    };
+
+    await run(input);
+
+    expect(fs.writeFileSync).not.toHaveBeenCalled();
+    expect(mockExecutor.exec).toHaveBeenCalledTimes(4);
+    expect(mockExecutor.exec).toHaveBeenNthCalledWith(
+      2,
+      "terraform",
+      ["init", "-input=false"],
+      expect.objectContaining({
+        comment: { token: "test-token" },
+        group: "terraform init (retry)",
+      }),
+    );
+  });
+
+  it("PR, init fails for another reason and the retry fails: throws without providers lock", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+    const commitMod = await import("../../commit");
+    failOnceWithOutput(mockExecutor, checksumMismatchOutput);
+    mockExecutor.exec.mockRejectedValueOnce(
+      new Error("Command failed with exit code 1"),
+    );
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+    };
+
+    await expect(run(input)).rejects.toThrow("Command failed");
+    expect(mockExecutor.exec).toHaveBeenCalledTimes(2);
+    expect(fs.writeFileSync).not.toHaveBeenCalled();
+    expect(commitMod.create).not.toHaveBeenCalled();
+  });
+
+  it("PR, init fails because of lock conflicts and the retry fails: throws without committing", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+    const commitMod = await import("../../commit");
+    failOnceWithOutput(mockExecutor, lockConflictOutput);
+    mockExecutor.exec.mockRejectedValueOnce(
+      new Error("Command failed with exit code 1"),
+    );
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+    };
+
+    await expect(run(input)).rejects.toThrow("Command failed");
+    expect(mockExecutor.exec).toHaveBeenCalledTimes(2);
+    expect(commitMod.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, { TG_SOURCE_UPDATE: "true" }],
+    [false, { TERRAGRUNT_SOURCE_UPDATE: "true" }],
+  ])(
+    "PR, terragrunt (run available: %s), init fails because of lock conflicts: makes Terragrunt refresh its cache",
+    async (terragruntRunAvailable, env) => {
+      vi.mocked(fs.existsSync).mockReturnValue(true);
+      vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+      const gitMod = await import("../../lib/git");
+      vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+      failOnceWithOutput(mockExecutor, lockConflictOutput);
+
+      const input = {
+        ...createBaseInput(mockExecutor),
+        isPullRequest: true,
+        tfCommand: "terragrunt",
+        terragruntRunAvailable,
+      };
+
+      await run(input);
+
+      expect(mockExecutor.exec).toHaveBeenNthCalledWith(
+        2,
+        "terragrunt",
+        ["init", "-input=false"],
+        expect.objectContaining({ env }),
+      );
+    },
+  );
+
+  it("PR, terragrunt, init fails for another reason: doesn't make Terragrunt refresh its cache", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+    const gitMod = await import("../../lib/git");
+    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    failOnceWithOutput(mockExecutor, checksumMismatchOutput);
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+      tfCommand: "terragrunt",
+      terragruntRunAvailable: true,
+    };
+
+    await run(input);
+
+    expect(mockExecutor.exec).toHaveBeenNthCalledWith(
+      2,
+      "terragrunt",
+      ["init", "-input=false"],
+      expect.objectContaining({ env: undefined }),
+    );
+  });
+
+  it("PR, OpenTofu reports a conflict of a provider locked in Terraform's registry: removes it", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+    const gitMod = await import("../../lib/git");
+    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    failOnceWithOutput(
+      mockExecutor,
+      `Error: Failed to resolve provider packages
+
+Could not resolve provider hashicorp/null: locked provider
+registry.opentofu.org/hashicorp/null 3.2.1 does not match configured version
+constraint 3.2.2; must use tofu init -upgrade to allow selection of new
+versions
+`,
+    );
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+      tfCommand: "tofu",
+    };
+
+    await run(input);
+
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      lockFilePath,
+      lockContentWithoutNull,
+    );
+    expect(mockExecutor.exec).toHaveBeenNthCalledWith(
+      2,
+      "tofu",
+      ["init", "-input=false"],
+      expect.objectContaining({
+        group:
+          "tofu init (after removing locked providers that conflict with constraints)",
+      }),
+    );
+  });
+
+  it("PR, a conflicting provider isn't in the lock file: retries init without changing the lock file", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContentWithoutNull);
+    const gitMod = await import("../../lib/git");
+    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    failOnceWithOutput(mockExecutor, lockConflictOutput);
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+    };
+
+    await run(input);
+
+    expect(fs.writeFileSync).not.toHaveBeenCalled();
+    expect(mockExecutor.exec).toHaveBeenNthCalledWith(
+      2,
+      "terraform",
+      ["init", "-input=false"],
+      expect.objectContaining({ group: "terraform init (retry)" }),
     );
   });
 
@@ -499,13 +740,16 @@ describe("run", () => {
       expect(commitMod.create).not.toHaveBeenCalled();
     });
 
-    it("PR + module, init fails: retries with -upgrade", async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(false);
-
-      mockExecutor.exec
-        .mockResolvedValueOnce(1) // init fails
-        .mockResolvedValueOnce(0) // init -upgrade succeeds
-        .mockResolvedValueOnce(0); // providers
+    it("PR + module, init fails because of lock conflicts: retries init and restores the lock file", async () => {
+      vi.mocked(fs.existsSync).mockReturnValue(true);
+      vi.mocked(fs.readFileSync).mockImplementation(() => {
+        // Before init and when removing providers: the original content.
+        // After the retry: init wrote the updated lock file.
+        return vi.mocked(fs.readFileSync).mock.calls.length <= 2
+          ? lockContent
+          : "updated lock content";
+      });
+      failOnceWithOutput(mockExecutor, lockConflictOutput);
 
       const input = {
         ...createBaseInput(mockExecutor),
@@ -515,15 +759,24 @@ describe("run", () => {
 
       await run(input);
 
-      // init + init -upgrade + providers = 3 exec calls
+      // init + init + providers = 3 exec calls
       expect(mockExecutor.exec).toHaveBeenCalledTimes(3);
       expect(mockExecutor.exec).toHaveBeenNthCalledWith(
         2,
         "terraform",
-        ["init", "-input=false", "-upgrade"],
+        ["init", "-input=false"],
         expect.objectContaining({
           comment: { token: "test-token" },
         }),
+      );
+      expect(fs.writeFileSync).toHaveBeenNthCalledWith(
+        1,
+        lockFilePath,
+        lockContentWithoutNull,
+      );
+      expect(fs.writeFileSync).toHaveBeenLastCalledWith(
+        lockFilePath,
+        lockContent,
       );
     });
   });
