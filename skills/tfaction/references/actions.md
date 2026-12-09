@@ -99,6 +99,19 @@ If `skip_create_pr` is enabled, only creates a commit and branch without creatin
 
 Runs `terraform plan --generate-config-out` to generate code and commits it.
 
+## generate-provider-lock
+
+Generates the central provider allowlist lock file (`tf-provider-allowlist-lock.yaml`) from `tf-provider-allowlist.yaml` and commits it.
+It doesn't read tfaction-root.yaml.
+See [Allow Only Reviewed Provider Versions](provider-allowlist.md).
+
+Inputs:
+
+- provider_allowlist_file: The path to the provider allowlist file from the git root directory. The default value is `tf-provider-allowlist.yaml`
+- provider_allowlist_lock_file: The path to the provider allowlist lock file from the git root directory. The default value is `tf-provider-allowlist-lock.yaml`
+- provider_allowlist_terraform_command: `terraform` or `tofu`. The default value is `terraform`
+- csm_actions_server_repository: The server repository of Securefix Action
+
 ## get-or-create-drift-issue
 
 Creates a drift issue for a specific root module if one does not exist.
@@ -333,6 +346,12 @@ In pull requests, if `init` fails, terraform-init retries it once without `-upgr
 - For modules, the lock file is restored to the original content after `init` as before, so the update isn't kept.
 
 terraform-init doesn't run `init -upgrade`, because it updates all providers and would hide a checksum mismatch, which may be a sign of a tampered provider package.
+
+If [provider_allowlist](provider-allowlist.md) is enabled, terraform-init generates `.terraform.lock.hcl` only from the central provider allowlist lock file and runs `init -lockfile=readonly` instead.
+
+Inputs:
+
+- github_token_for_provider_allowlist: GitHub Access Token to read the provider allowlist lock file of provider_allowlist. `github_token` is used by default
 
 ## test
 

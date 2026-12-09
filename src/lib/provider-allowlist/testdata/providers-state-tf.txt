@@ -1,0 +1,8 @@
+Providers required by configuration:
+.
+├── provider[registry.terraform.io/hashicorp/null] 3.2.3
+└── provider[terraform.io/builtin/terraform]
+
+Providers required by state:
+
+    provider[registry.terraform.io/hashicorp/random]
