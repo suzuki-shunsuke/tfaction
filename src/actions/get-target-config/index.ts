@@ -27,6 +27,8 @@ export interface TargetConfig {
   enable_trivy: boolean;
   tflint_fix: boolean;
   terraform_command: string;
+  /** Whether only provider versions in the central provider lock file are allowed */
+  provider_allowlist_enabled?: boolean;
 
   // Optional (may not be set depending on config)
   template_dir?: string;
@@ -79,6 +81,7 @@ export const getTargetConfig = async (
     tflint_fix: config.tflint.fix,
     terraform_command: config.terraform_command,
     template_dir: targetGroup.template_dir,
+    provider_allowlist_enabled: false,
   };
 
   if (inputs.jobType === "scaffold_working_dir") {
@@ -227,6 +230,12 @@ export const getTargetConfig = async (
       }
     }
 
+    result.provider_allowlist_enabled =
+      wdConfig.provider_allowlist?.enabled ??
+      targetGroup.provider_allowlist?.enabled ??
+      config.provider_allowlist?.enabled ??
+      false;
+
     result.destroy = wdConfig.destroy ? true : false;
     result.type = isModule ? "module" : undefined;
     result.enable_terraform_docs =
@@ -296,6 +305,7 @@ export const run = async (
       key !== "target" &&
       key !== "secretsConfig" &&
       key !== "plan_file_s3" &&
+      key !== "provider_allowlist_enabled" &&
       value !== undefined
     ) {
       outputs.set(key, value);

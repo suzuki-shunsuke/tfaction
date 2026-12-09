@@ -1,4 +1,4 @@
-import { CORE_SCHEMA, load, mergeTag } from "js-yaml";
+import { CORE_SCHEMA, dump, load, mergeTag } from "js-yaml";
 
 /**
  * js-yaml v5 changed the default schema of `load()` to CORE_SCHEMA, which
@@ -20,3 +20,15 @@ const schema = CORE_SCHEMA.withTags(mergeTag);
  * Use this instead of js-yaml's `load()` directly.
  */
 export const loadYaml = (content: string): unknown => load(content, { schema });
+
+/**
+ * Serialize a value to a YAML document.
+ * Strings are always double-quoted so that values like versions are never read as numbers.
+ */
+export const dumpYaml = (value: unknown): string =>
+  dump(value, {
+    forceQuotes: true,
+    quoteStyle: "double",
+    lineWidth: -1,
+    noRefs: true,
+  });

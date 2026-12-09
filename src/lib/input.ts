@@ -29,6 +29,22 @@ export const secrets = core.getInput("secrets");
 // terraform-init, plan, apply
 export const awsSecrets = core.getInput("aws_secrets");
 
+// terraform-init
+export const githubTokenForProviderAllowlist = core.getInput(
+  "github_token_for_provider_allowlist",
+);
+
+// generate-provider-lock
+export const providerVersionsFile =
+  core.getInput("provider_versions_file") || "terraform-provider-versions.yaml";
+export const providerLockFile =
+  core.getInput("provider_lock_file") || "terraform-providers-lock.yaml";
+export const providerLockTerraformCommand =
+  core.getInput("provider_lock_terraform_command") || "terraform";
+export const csmActionsServerRepository = core.getInput(
+  "csm_actions_server_repository",
+);
+
 // generate-config-out
 export const branch = core.getInput("branch");
 export const file = core.getInput("file");
