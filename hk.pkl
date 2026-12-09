@@ -1,5 +1,5 @@
-amends "package://github.com/jdx/hk/releases/download/v2.0.0/hk@2.0.0#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.0.0/hk@2.0.0#/Builtins.pkl"
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
 
 local linters = new Mapping<String, Step> {
   ["typos"] = (Builtins.typos) {
@@ -43,6 +43,12 @@ local linters = new Mapping<String, Step> {
     fix = "npm run lint"
   }
   ["test"] {
+    // In a linked worktree, git passes GIT_DIR to hooks. With GIT_DIR set,
+    // `git rev-parse --show-toplevel` returns the current directory instead of
+    // the repository root, so tests that resolve the root fail.
+    // clean_git_env (hk 2.16.0 or later) removes the repository-local git
+    // variables from this step's environment.
+    clean_git_env = true
     glob = List("**/*")
     check = "npm t"
     fix = "npm t"
