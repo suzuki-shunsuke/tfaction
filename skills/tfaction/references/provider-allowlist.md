@@ -206,8 +206,38 @@ Don't run `terraform providers lock` on your machine. It adds hashes got from th
 
 ## Migration
 
+Outside pull requests, `terraform-init` checks that the versions and hashes in the existing `.terraform.lock.hcl` are in `tf-provider-allowlist-lock.yaml`.
 Apply and drift detection fail until `.terraform.lock.hcl` of the root module is updated by a pull request of the root module in the following cases:
 
-- After enabling `provider_allowlist`: the existing `.terraform.lock.hcl` contains hashes added by `providers lock` (e.g. `h1:` hashes of `providers_lock_opts`' platforms), which aren't in `tf-provider-allowlist-lock.yaml`. Enabling it in `tfaction-root.yaml` or a target group doesn't run the CI of each root module. We recommend enabling it per root module with `tfaction.yaml`: the CI of the pull request updates `.terraform.lock.hcl`
+- After enabling `provider_allowlist`, if the existing `.terraform.lock.hcl` contains versions or hashes which aren't in `tf-provider-allowlist-lock.yaml`. For instance, `providers lock` adds the `h1:` hashes of `providers_lock_opts`' platforms (`windows_amd64`, `linux_amd64`, and `darwin_arm64` by default), and `terraform init` on a developer's machine adds the `h1:` hash of the platform
 - After removing platforms from `tf-provider-allowlist.yaml`: the `h1:` hashes of the platforms are removed from `tf-provider-allowlist-lock.yaml`
 - After removing a version used by a root module from `tf-provider-allowlist.yaml`
+
+If apply fails, a [follow-up PR](follow-up-pr.md) of the root module updates `.terraform.lock.hcl` in its CI. Merge it.
+
+Enabling `provider_allowlist` in `tfaction-root.yaml` or a target group doesn't run the CI of each root module.
+There are two ways to introduce it into an existing monorepo.
+
+### Enable it per root module
+
+Enable it in `tfaction.yaml` of each root module.
+The CI of the pull request updates `.terraform.lock.hcl`, so apply and drift detection don't fail.
+
+### Enable it at once
+
+To configure it in one place, enable it in `tfaction-root.yaml` as follows:
+
+1. List the provider versions used in the monorepo:
+
+   ```sh
+   find . -name .terraform.lock.hcl -not -path "*/.terraform/*" \
+     -exec awk '/^provider /{p=$2} /^  version /{print p, $3}' {} + |
+     tr -d '"' | sort -u
+   ```
+
+2. Create `tf-provider-allowlist.yaml` with them in a pull request, and merge it after `generate-provider-lock` commits `tf-provider-allowlist-lock.yaml`. Don't enable `provider_allowlist` yet: `terraform-init` reads `tf-provider-allowlist-lock.yaml` from the default branch
+   - Set `platforms` to the platforms of `providers_lock_opts`. Then the hashes in the existing `.terraform.lock.hcl` are usually in `tf-provider-allowlist-lock.yaml`, and apply and drift detection don't fail after enabling it
+   - The hashes are got from the registry at this time. You can compare them with the hashes in the existing `.terraform.lock.hcl` to confirm that the packages haven't been replaced
+3. If possible, ask developers not to merge pull requests until it's enabled. A pull request upgrading a provider to a version that isn't in the list makes apply and drift detection of the root module fail after enabling it
+4. Enable `provider_allowlist` in `tfaction-root.yaml`
+5. Update the branches of open pull requests. Their CI updates `.terraform.lock.hcl` from `tf-provider-allowlist-lock.yaml`. Pull requests using versions that aren't allowed fail: allow the versions, or change the version constraints
