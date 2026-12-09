@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Actions | tfaction</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://suzuki-shunsuke.github.io/tfaction/docs/actions"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Actions | tfaction"><meta data-rh="true" name="description" content="tfaction is a single action, but it provides various features through the action input."><meta data-rh="true" property="og:description" content="tfaction is a single action, but it provides various features through the action input."><link data-rh="true" rel="canonical" href="https://suzuki-shunsuke.github.io/tfaction/docs/actions"><link data-rh="true" rel="alternate" href="https://suzuki-shunsuke.github.io/tfaction/docs/actions" hreflang="en"><link data-rh="true" rel="alternate" href="https://suzuki-shunsuke.github.io/tfaction/docs/actions" hreflang="x-default"><link data-rh="true" rel="preconnect" href="https://LUUUGNZT4I-dsn.algolia.net" crossorigin="anonymous"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Actions","item":"https://suzuki-shunsuke.github.io/tfaction/docs/actions"}]}</script><link rel="search" type="application/opensearchdescription+xml" title="tfaction" href="/tfaction/docs/opensearch.xml"><link rel="stylesheet" href="/tfaction/docs/assets/css/styles.72b33106.css">
-<script src="/tfaction/docs/assets/js/runtime~main.c6b7697a.js" defer="defer"></script>
+<script src="/tfaction/docs/assets/js/runtime~main.f54cdf5f.js" defer="defer"></script>
 <script src="/tfaction/docs/assets/js/main.b1a91304.js" defer="defer"></script>
 </head>
 <body>
@@ -249,6 +249,14 @@ This ensures that the latest results are always visible in the issue description
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="terraform-init">terraform-init<a href="#terraform-init" class="hash-link" aria-label="Direct link to terraform-init" title="Direct link to terraform-init" translate="no">​</a></h2>
 <p>Runs terraform init.
 Automatically generates and updates .terraform.lock.hcl.</p>
+<p>In pull requests, if <code>init</code> fails, terraform-init retries it once without <code>-upgrade</code>:</p>
+<ul>
+<li class="">If the locked versions of some providers don&#x27;t satisfy the version constraints (e.g. Renovate updated the constraints), only those providers are removed from <code>.terraform.lock.hcl</code> before the retry. Only they are updated to the latest versions satisfying the constraints, and the other providers keep their locked versions.</li>
+<li class="">If <code>init</code> fails for another reason, such as a checksum mismatch or a network error, the lock file isn&#x27;t changed, and terraform-init fails if the retry also fails.</li>
+<li class="">If the output can&#x27;t be parsed (e.g. Terragrunt&#x27;s JSON log format), the lock file isn&#x27;t changed either, so it isn&#x27;t updated automatically.</li>
+<li class="">For modules, the lock file is restored to the original content after <code>init</code> as before, so the update isn&#x27;t kept.</li>
+</ul>
+<p>terraform-init doesn&#x27;t run <code>init -upgrade</code>, because it updates all providers and would hide a checksum mismatch, which may be a sign of a tampered provider package.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="test">test<a href="#test" class="hash-link" aria-label="Direct link to test" title="Direct link to test" translate="no">​</a></h2>
 <p>Runs linting, formatting, and documentation generation tools such as terraform validate, terraform fmt, terraform-docs, tflint, and trivy.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="update-drift-issue">update-drift-issue<a href="#update-drift-issue" class="hash-link" aria-label="Direct link to update-drift-issue" title="Direct link to update-drift-issue" translate="no">​</a></h2>
