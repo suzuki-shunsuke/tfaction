@@ -137,6 +137,17 @@ describe("checkRequirements", () => {
     ]);
   });
 
+  it("fails if a version constraint is invalid", () => {
+    expect(
+      checkRequirements(
+        [{ provider: nullAddr, constraint: "3.2.3+abc", source: "module.m" }],
+        lock,
+      ).errors,
+    ).toStrictEqual([
+      `${nullAddr} (module.m): invalid version constraint: 3.2.3+abc (build metadata isn't supported)`,
+    ]);
+  });
+
   it("fails if the selected version has no h1: hash", () => {
     const result = checkRequirements(
       [{ provider: timeAddr, constraint: "0.12.1", source: "root" }],

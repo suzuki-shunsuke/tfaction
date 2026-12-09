@@ -29,9 +29,11 @@ describe("satisfies", () => {
     // ~> with one part is the same as ~> X.0
     ["3.9.0", "~> 3", true],
     ["4.0.0", "~> 3", false],
-    // omitted parts of = are wildcards
-    ["3.5.1", "= 3", true],
-    ["4.0.0", "= 3", false],
+    // omitted parts of = and != are zero, as Terraform does
+    ["3.0.0", "= 3", true],
+    ["3.5.1", "= 3", false],
+    ["3.2.5", "!= 3.2", true],
+    ["3.2.0", "!= 3.2", false],
     ["3.3.2", ">= 3.0.0, ~> 3.2, != 3.2.2", true],
     ["3.2.2", ">= 3.0.0, ~> 3.2, != 3.2.2", false],
     // a release doesn't equal a prerelease
@@ -44,6 +46,9 @@ describe("satisfies", () => {
   it("rejects an invalid constraint", () => {
     expect(() => parseConstraints(">= foo")).toThrow(
       "invalid version constraint",
+    );
+    expect(() => parseConstraints("3.6.0+abc")).toThrow(
+      "build metadata isn't supported",
     );
   });
 });

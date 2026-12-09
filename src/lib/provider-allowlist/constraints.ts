@@ -17,12 +17,14 @@ type Term = {
 };
 
 const termPattern =
-  /^(>=|<=|!=|~>|>|<|=)?\s*v?([0-9]+)(?:\.([0-9]+))?(?:\.([0-9]+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+  /^(>=|<=|!=|~>|>|<|=)?\s*v?([0-9]+)(?:\.([0-9]+))?(?:\.([0-9]+))?(?:-([0-9A-Za-z.-]+))?$/;
 
 const parseTerm = (raw: string): Term => {
   const m = termPattern.exec(raw.trim());
   if (!m) {
-    throw new Error(`invalid version constraint: ${raw}`);
+    throw new Error(
+      `invalid version constraint: ${raw}${raw.includes("+") ? " (build metadata isn't supported)" : ""}`,
+    );
   }
   const op = m[1] ?? "=";
   const minor = m[3] === undefined ? undefined : Number(m[3]);
@@ -61,8 +63,9 @@ const matchesTerm = (version: string, t: Term): boolean => {
       const equal =
         v !== null &&
         v.major === t.major &&
-        (t.minor === undefined || v.minor === t.minor) &&
-        (t.patch === undefined || v.patch === t.patch) &&
+        // omitted parts are zero, as Terraform does
+        v.minor === (t.minor ?? 0) &&
+        v.patch === (t.patch ?? 0) &&
         v.prerelease.join(".") === t.prerelease;
       return t.operator === "=" ? equal : !equal;
     }

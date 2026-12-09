@@ -48,13 +48,19 @@ export const checkRequirements = (
   for (const [provider, reqs] of [...byProvider].sort((a, b) =>
     a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
   )) {
-    let terms: ReturnType<typeof parseConstraints>;
-    try {
-      terms = reqs.flatMap((r) => parseConstraints(r.constraint));
-    } catch (error) {
-      errors.push(
-        `${provider}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    const terms: ReturnType<typeof parseConstraints> = [];
+    let invalid = false;
+    for (const r of reqs) {
+      try {
+        terms.push(...parseConstraints(r.constraint));
+      } catch (error) {
+        invalid = true;
+        errors.push(
+          `${provider} (${describeSource(r.source)}): ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    if (invalid) {
       continue;
     }
     const allowed =
