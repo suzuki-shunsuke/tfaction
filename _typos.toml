@@ -1,2 +1,2 @@
 [files]
-extend-exclude = ["tests/ci-info/pr.json"]
+extend-exclude = ["tests/ci-info/pr.json", "src/actions/terraform-init/testdata/*.txt"]

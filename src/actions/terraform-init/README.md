@@ -2,3 +2,10 @@
 
 Runs terraform init.
 Automatically generates and updates `.terraform.lock.hcl`.
+
+In pull requests, if `init` fails, terraform-init retries it once without `-upgrade`:
+
+- If the locked versions of some providers don't satisfy the version constraints (e.g. Renovate updated the constraints), only those providers are removed from `.terraform.lock.hcl` before the retry. Only they are updated to the latest versions satisfying the constraints, and the other providers keep their locked versions.
+- If `init` fails for another reason, such as a checksum mismatch or a network error, the lock file isn't changed, and terraform-init fails if the retry also fails.
+
+terraform-init doesn't run `init -upgrade`, because it updates all providers and would hide a checksum mismatch, which may be a sign of a tampered provider package.
