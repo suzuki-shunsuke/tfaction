@@ -1,0 +1,29 @@
+[0m[1mInitializing the backend...[0m
+
+[0m[1mInitializing provider plugins...[0m
+- Reusing version 3.2.1 of hashicorp/null from the dependency lock file
+- Reusing version 3.5.0 of hashicorp/random from the dependency lock file
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to query available provider packages[0m
+[31m│[0m [0m
+[31m│[0m [0m[0mCould not retrieve the list of available versions for provider
+[31m│[0m [0mhashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1
+[31m│[0m [0mdoes not match configured version constraint 3.2.2; must use terraform init
+[31m│[0m [0m-upgrade to allow selection of new versions
+[31m│[0m [0m
+[31m│[0m [0mTo see which modules are currently depending on hashicorp/null and what
+[31m│[0m [0mversions are specified, run the following command:
+[31m│[0m [0m    terraform providers
+[31m╵[0m[0m
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to query available provider packages[0m
+[31m│[0m [0m
+[31m│[0m [0m[0mCould not retrieve the list of available versions for provider
+[31m│[0m [0mhashicorp/random: locked provider registry.terraform.io/hashicorp/random
+[31m│[0m [0m3.5.0 does not match configured version constraint 3.5.1; must use
+[31m│[0m [0mterraform init -upgrade to allow selection of new versions
+[31m│[0m [0m
+[31m│[0m [0mTo see which modules are currently depending on hashicorp/random and what
+[31m│[0m [0mversions are specified, run the following command:
+[31m│[0m [0m    terraform providers
+[31m╵[0m[0m

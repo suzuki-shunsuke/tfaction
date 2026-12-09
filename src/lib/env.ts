@@ -18,7 +18,9 @@ type dynamicEnvKey =
   | "TFCMT_GITHUB_TOKEN"
   | "TFMIGRATE_EXEC_PATH"
   | "REVIEWDOG_GITHUB_API_TOKEN"
-  | "TERRAGRUNT_LOG_DISABLE";
+  | "TERRAGRUNT_LOG_DISABLE"
+  | "TG_SOURCE_UPDATE"
+  | "TERRAGRUNT_SOURCE_UPDATE";
 
 export type dynamicEnvs = Partial<Record<dynamicEnvKey, string>>;
 

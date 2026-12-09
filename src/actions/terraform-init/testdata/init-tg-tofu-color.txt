@@ -1,0 +1,27 @@
+[90m11:19:09.102[m [32mINFO  [m Downloading OpenTofu/Terraform configurations from /home/runner/work/repo/repo/unit into ./.terragrunt-cache/BRuI6pfX-04xt_8u3jZejnIjrGw/1JdqTLfM_sv-YbpSalVS7Adtd_w
+[90m11:19:09.750[m [37mSTDOUT[m [36mtofu: [m[0m[1mInitializing the backend...[0m[0m
+[90m11:19:09.751[m [37mSTDOUT[m [36mtofu: [m[0m[1mInitializing provider plugins...[0m[0m
+[90m11:19:09.751[m [37mSTDOUT[m [36mtofu: [m- Reusing previous version of hashicorp/null from the dependency lock file
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m╷[0m[0m[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to resolve provider packages[0m[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m│[0m [0m[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m│[0m [0m[0mCould not resolve provider hashicorp/null: locked provider[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m│[0m [0mregistry.opentofu.org/hashicorp/null 3.2.1 does not match configured[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m│[0m [0mversion constraint 3.2.2; must use tofu init -upgrade to allow selection of[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m│[0m [0mnew versions[0m
+[90m11:19:09.751[m [31mSTDERR[m [36mtofu: [m[31m╵[0m[0m[0m
+[90m11:19:09.752[m [32mINFO  [m TIP (debugging-docs): For help troubleshooting errors, visit https://docs.terragrunt.com/troubleshooting/debugging
+[90m11:19:09.752[m [31mERROR [m error occurred:
+
+* Failed to execute "tofu init -input=false" in ./.terragrunt-cache/BRuI6pfX-04xt_8u3jZejnIjrGw/1JdqTLfM_sv-YbpSalVS7Adtd_w
+  [31m╷[0m[0m
+  [31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to resolve provider packages[0m
+  [31m│[0m [0m
+  [31m│[0m [0m[0mCould not resolve provider hashicorp/null: locked provider
+  [31m│[0m [0mregistry.opentofu.org/hashicorp/null 3.2.1 does not match configured
+  [31m│[0m [0mversion constraint 3.2.2; must use tofu init -upgrade to allow selection of
+  [31m│[0m [0mnew versions
+  [31m╵[0m[0m
+  
+  
+  exit status 1

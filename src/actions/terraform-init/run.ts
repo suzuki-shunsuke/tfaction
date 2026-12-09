@@ -1,14 +1,41 @@
 import type { NewAppOctokit } from "../../lib/app_octokit";
+import * as core from "@actions/core";
 import * as fs from "fs";
 import * as path from "path";
 
 import * as aqua from "../../aqua";
 import * as git from "../../lib/git";
 import * as commit from "../../commit";
+import { parseLockConflicts, removeProviders } from "./lock";
 
 // Check if this is a pull request event
 export const isPullRequestEvent = (eventName: string): boolean => {
   return eventName === "pull_request" || eventName.startsWith("pull_request_");
+};
+
+/**
+ * Removes the providers whose locked versions don't satisfy the version constraints
+ * from the lock file, based on the output of a failed init.
+ * It changes the lock file only if all of those providers are found in it.
+ * Returns the removed providers.
+ */
+const removeConflictingProviders = (
+  lockFile: string,
+  initOutput: string,
+): string[] => {
+  const providers = parseLockConflicts(initOutput);
+  if (providers.length === 0 || !fs.existsSync(lockFile)) {
+    return [];
+  }
+  const { content, removed } = removeProviders(
+    fs.readFileSync(lockFile, "utf8"),
+    providers,
+  );
+  if (removed.length !== providers.length) {
+    return [];
+  }
+  fs.writeFileSync(lockFile, content);
+  return removed;
 };
 
 export type RunInput = {
@@ -49,7 +76,20 @@ export const run = async (input: RunInput): Promise<void> => {
         ? fs.readFileSync(lockFile, "utf8")
         : undefined;
 
-    // terraform init (try without upgrade first, then with upgrade on failure)
+    // terraform init.
+    // If it fails, retry it once without -upgrade.
+    // If the failure is because the locked versions of some providers don't satisfy
+    // the version constraints (e.g. Renovate updated the constraints),
+    // remove only those providers from the lock file before retrying,
+    // so that only they are updated and the other providers keep their locked versions and hashes.
+    // We don't use -upgrade because it updates all providers and
+    // hides a checksum mismatch, which may be a sign of a tampered provider package.
+    // Keep the chunks as Buffers and decode them at once,
+    // so that a multibyte character split across chunks isn't broken.
+    const initOutputChunks: Buffer[] = [];
+    const appendOutput = (data: Buffer) => {
+      initOutputChunks.push(data);
+    };
     const initResult = await input.executor.exec(
       input.tfCommand,
       ["init", "-input=false"],
@@ -57,22 +97,43 @@ export const run = async (input: RunInput): Promise<void> => {
         cwd: input.workingDir,
         ignoreReturnCode: true,
         secretEnvs: input.secrets,
-        group: "${input.tfCommand} init",
+        group: `${input.tfCommand} init`,
+        listeners: {
+          stdout: appendOutput,
+          stderr: appendOutput,
+        },
       },
     );
     if (initResult !== 0) {
-      await input.executor.exec(
-        input.tfCommand,
-        ["init", "-input=false", "-upgrade"],
-        {
-          cwd: input.workingDir,
-          secretEnvs: input.secrets,
-          group: "${input.tfCommand} init -upgrade",
-          comment: {
-            token: input.githubToken,
-          },
-        },
+      const removed = removeConflictingProviders(
+        lockFile,
+        Buffer.concat(initOutputChunks).toString(),
       );
+      if (removed.length > 0) {
+        core.info(
+          `Removed providers from .terraform.lock.hcl because their locked versions don't satisfy the version constraints: ${removed.join(", ")}`,
+        );
+      }
+      await input.executor.exec(input.tfCommand, ["init", "-input=false"], {
+        cwd: input.workingDir,
+        secretEnvs: input.secrets,
+        // Terragrunt doesn't copy the lock file into its cache directory when
+        // only the lock file has changed, so the stale lock file in the cache would be used.
+        // Make Terragrunt clear the cache directory and copy the files again.
+        env:
+          removed.length > 0 && input.tfCommand === "terragrunt"
+            ? input.terragruntRunAvailable
+              ? { TG_SOURCE_UPDATE: "true" }
+              : { TERRAGRUNT_SOURCE_UPDATE: "true" }
+            : undefined,
+        group:
+          removed.length > 0
+            ? `${input.tfCommand} init (after removing locked providers that conflict with constraints)`
+            : `${input.tfCommand} init (retry)`,
+        comment: {
+          token: input.githubToken,
+        },
+      });
     }
 
     if (input.isModule) {
