@@ -33,6 +33,7 @@ The flow is:
 Written by humans.
 
 ```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/terraform-provider-versions.json
 platforms:
   - linux_amd64
   - darwin_arm64
@@ -45,6 +46,8 @@ providers:
     versions:
       - "6.13.0"
 ```
+
+The [JSON Schema](json-schema.md) is available.
 
 - `provider`: the provider address with the hostname, in lower case. Terraform and OpenTofu resolve `integrations/github` to different addresses (`registry.terraform.io/...` and `registry.opentofu.org/...`) with different hashes, so list the one you use, or both
 - `versions`: single versions like `6.13.0`. Ranges and prerelease versions aren't supported

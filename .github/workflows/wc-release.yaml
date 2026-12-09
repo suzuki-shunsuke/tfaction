@@ -53,5 +53,6 @@ jobs:
       files: |
         schema/tfaction.json
         schema/tfaction-root.json
+        schema/terraform-provider-versions.json
     secrets:
       TAKUMI_GUARD_BOT_ID: ${{secrets.TAKUMI_GUARD_BOT_ID}}
