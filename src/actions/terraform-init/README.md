@@ -12,7 +12,7 @@ In pull requests, if `init` fails, terraform-init retries it once without `-upgr
 
 terraform-init doesn't run `init -upgrade`, because it updates all providers and would hide a checksum mismatch, which may be a sign of a tampered provider package.
 
-If `provider_allowlist` is enabled for a root module, terraform-init checks that every required provider is pinned to an allowed version and runs `init -input=false -lockfile=readonly`.
+If `provider_allowlist` is enabled for a root module, terraform-init selects a version of each required provider from the allowed versions satisfying the version constraints, and runs `init -input=false -lockfile=readonly`.
 In pull requests, it generates `.terraform.lock.hcl` only from the central provider lock file and commits it if it changed.
 Outside pull requests, it doesn't generate the lock file: it checks that the existing `.terraform.lock.hcl` contains only allowed versions and hashes, and fails if the file doesn't exist.
 It doesn't retry `init` or run `providers lock`. See [provider-allowlist.md](../../../skills/tfaction/references/provider-allowlist.md).

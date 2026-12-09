@@ -19,8 +19,23 @@ const lock: LockFile = {
   ],
 };
 
+const multiLock: LockFile = {
+  platforms: ["linux_amd64"],
+  providers: [
+    {
+      provider: nullAddr,
+      versions: [
+        { version: "3.2.2", hashes: ["h1:322"] },
+        { version: "3.2.3", hashes: ["h1:323"] },
+        { version: "3.3.0", hashes: ["h1:330"] },
+        { version: "4.0.0", hashes: ["h1:400"] },
+      ],
+    },
+  ],
+};
+
 describe("checkRequirements", () => {
-  it("returns the providers pinned in the root module", () => {
+  it("selects the version pinned in the root module", () => {
     expect(
       checkRequirements(
         [
@@ -39,7 +54,7 @@ describe("checkRequirements", () => {
         {
           provider: nullAddr,
           version: "3.2.3",
-          constraints: "3.2.3",
+          constraints: ">= 3.0.0, 3.2.3",
           hashes: ["h1:a", "zh:b"],
         },
       ],
@@ -47,51 +62,82 @@ describe("checkRequirements", () => {
     });
   });
 
-  it("rejects providers which aren't pinned in the root module", () => {
+  it("selects the latest allowed version satisfying all constraints", () => {
+    expect(
+      checkRequirements(
+        [
+          { provider: nullAddr, constraint: "~> 3.2", source: "root" },
+          { provider: nullAddr, constraint: "!= 3.3.0", source: "module.m" },
+        ],
+        multiLock,
+      ).providers,
+    ).toStrictEqual([
+      {
+        provider: nullAddr,
+        version: "3.2.3",
+        constraints: "~> 3.2, != 3.3.0",
+        hashes: ["h1:323"],
+      },
+    ]);
+  });
+
+  it("keeps the version in the existing lock file if it is a candidate", () => {
+    expect(
+      checkRequirements(
+        [{ provider: nullAddr, constraint: "~> 3.2", source: "root" }],
+        multiLock,
+        [{ provider: nullAddr, version: "3.2.2", hashes: [] }],
+      ).providers.map((p) => p.version),
+    ).toStrictEqual(["3.2.2"]);
+    // 4.0.0 doesn't satisfy the constraint, so the latest candidate is selected
+    expect(
+      checkRequirements(
+        [{ provider: nullAddr, constraint: "~> 3.2", source: "root" }],
+        multiLock,
+        [{ provider: nullAddr, version: "4.0.0", hashes: [] }],
+      ).providers.map((p) => p.version),
+    ).toStrictEqual(["3.3.0"]);
+  });
+
+  it("selects an allowed version for providers without constraints", () => {
+    expect(
+      checkRequirements(
+        [
+          { provider: nullAddr, constraint: "", source: "module.m" },
+          { provider: nullAddr, constraint: "", source: "state" },
+        ],
+        multiLock,
+      ).providers,
+    ).toStrictEqual([
+      { provider: nullAddr, version: "4.0.0", hashes: ["h1:400"] },
+    ]);
+  });
+
+  it("fails if no allowed version satisfies the constraints", () => {
     const result = checkRequirements(
       [
-        { provider: nullAddr, constraint: ">= 3.0.0", source: "root" },
+        { provider: nullAddr, constraint: ">= 3.2.0", source: "root" },
+        {
+          provider: nullAddr,
+          constraint: "< 3.2.0",
+          source: "test.tests.a.run.setup",
+        },
         {
           provider: "registry.terraform.io/hashicorp/random",
           constraint: "",
-          source: "module.m",
-        },
-        {
-          provider: "registry.terraform.io/hashicorp/tls",
-          constraint: "",
           source: "state",
-        },
-        {
-          provider: "registry.terraform.io/hashicorp/local",
-          constraint: "~> 2.0",
-          source: "test.tests.a.run.setup",
         },
       ],
       lock,
     );
     expect(result.providers).toStrictEqual([]);
-    expect(result.errors).toHaveLength(4);
-    expect(result.errors.join("\n")).toContain("(required by module.m)");
-    expect(result.errors.join("\n")).toContain("(required by the state)");
-    expect(result.errors.join("\n")).toContain(
-      "(required by the test test.tests.a.run.setup)",
-    );
-    expect(result.errors.join("\n")).toContain(
-      `${nullAddr} isn't pinned to a single version`,
-    );
-  });
-
-  it("rejects versions which aren't allowed", () => {
-    const result = checkRequirements(
-      [{ provider: nullAddr, constraint: "3.2.2", source: "root" }],
-      lock,
-    );
     expect(result.errors).toStrictEqual([
-      `${nullAddr} 3.2.2 isn't allowed. Add the version to the provider versions file and merge it first`,
+      `no allowed version of ${nullAddr} satisfies the version constraints: >= 3.2.0 (the root module), < 3.2.0 (the test test.tests.a.run.setup); allowed versions: 3.2.3. Add a version to the provider versions file and merge it first, or change the version constraints`,
+      "no allowed version of registry.terraform.io/hashicorp/random satisfies the version constraints: any version (the state); no version is allowed. Add a version to the provider versions file and merge it first, or change the version constraints",
     ]);
   });
 
-  it("rejects versions without h1: hashes", () => {
+  it("fails if the selected version has no h1: hash", () => {
     const result = checkRequirements(
       [{ provider: timeAddr, constraint: "0.12.1", source: "root" }],
       lock,

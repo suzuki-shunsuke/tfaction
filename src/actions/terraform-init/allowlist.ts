@@ -118,8 +118,15 @@ export const runWithAllowlist = async (
 
   /** absolute path to the lock file */
   const lockFile = path.join(input.workingDir, ".terraform.lock.hcl");
+  const current = fs.existsSync(lockFile)
+    ? fs.readFileSync(lockFile, "utf8")
+    : undefined;
   const requirements = await listRequirements(input, lockFile);
-  const { providers, errors } = checkRequirements(requirements, lock);
+  const { providers, errors } = checkRequirements(
+    requirements,
+    lock,
+    current === undefined ? [] : parseLockHcl(current),
+  );
   if (errors.length > 0) {
     throw new Error(
       formatErrors(
@@ -129,9 +136,6 @@ export const runWithAllowlist = async (
     );
   }
 
-  const current = fs.existsSync(lockFile)
-    ? fs.readFileSync(lockFile, "utf8")
-    : undefined;
   if (input.isPullRequest) {
     const content = renderLockHcl(input.tfCommand, providers);
     if (current !== content) {

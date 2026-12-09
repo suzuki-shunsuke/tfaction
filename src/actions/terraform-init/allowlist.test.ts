@@ -44,7 +44,7 @@ const expectedLock = `# This file is maintained automatically by "terraform init
 
 provider "${nullAddr}" {
   version     = "3.2.3"
-  constraints = "3.2.3"
+  constraints = ">= 3.0.0, 3.2.3"
   hashes = [
     "h1:a",
     "zh:b",
@@ -169,7 +169,7 @@ describe("runWithAllowlist", () => {
     expect(fs.readFileSync(lockFile, "utf8")).toBe(expectedLock);
   });
 
-  it("fails if a provider isn't pinned or allowed", async () => {
+  it("fails if no allowed version satisfies the constraints", async () => {
     const executor = createExecutor(`
 Providers required by configuration:
 .
@@ -183,10 +183,10 @@ Providers required by configuration:
     ).catch((e: Error) => e);
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain(
-      `${nullAddr} 3.2.2 isn't allowed`,
+      `no allowed version of ${nullAddr} satisfies the version constraints: 3.2.2 (the root module)`,
     );
     expect((error as Error).message).toContain(
-      "registry.terraform.io/hashicorp/random isn't pinned",
+      "no allowed version of registry.terraform.io/hashicorp/random satisfies the version constraints: any version (module.m); no version is allowed",
     );
     expect(fs.existsSync(lockFile)).toBe(false);
     expect(executor.exec).not.toHaveBeenCalled();

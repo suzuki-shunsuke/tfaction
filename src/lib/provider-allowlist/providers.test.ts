@@ -1,12 +1,7 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  exactVersion,
-  isBuiltin,
-  normalizeForOpenTofu,
-  parseProviders,
-} from "./providers";
+import { isBuiltin, normalizeForOpenTofu, parseProviders } from "./providers";
 
 // Output of `terraform providers` and `tofu providers` (Terraform v1.17.3, OpenTofu v1.13.11)
 const readTestdata = (name: string) =>
@@ -101,21 +96,6 @@ describe("parseProviders", () => {
         source: "root",
       },
     ]);
-  });
-});
-
-describe("exactVersion", () => {
-  it.each([
-    ["6.13.0", "6.13.0"],
-    ["= 6.13.0", "6.13.0"],
-    ["=6.13.0", "6.13.0"],
-    ["", undefined],
-    [">= 6.13.0", undefined],
-    ["~> 6.13.0", undefined],
-    [">= 6.13.0, <= 6.13.0", undefined],
-    ["6.13", undefined],
-  ])("%s", (constraint, expected) => {
-    expect(exactVersion(constraint)).toBe(expected);
   });
 });
 

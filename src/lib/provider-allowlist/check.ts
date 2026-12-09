@@ -1,6 +1,7 @@
-import { findHashes, type LockFile } from "./files";
+import { compareVersions, findHashes, type LockFile } from "./files";
 import type { LockedProvider } from "./lock-hcl";
-import { exactVersion, isBuiltin, type ProviderRequirement } from "./providers";
+import { constraintsString, parseConstraints, satisfies } from "./constraints";
+import { isBuiltin, type ProviderRequirement } from "./providers";
 
 export type CheckResult = {
   /** The providers to write to .terraform.lock.hcl. Set only if errors is empty. */
@@ -20,62 +21,80 @@ const describeSource = (source: string): string => {
 };
 
 /**
- * Checks that every required provider is pinned to a single version in the root module
- * and that the version is allowed by the central lock file.
+ * Selects a version of each required provider from the versions allowed by the central lock file.
+ * The version must satisfy all version constraints in the configuration
+ * (the root module, child modules, and test files).
+ * If the version in the existing .terraform.lock.hcl is a candidate, it is selected.
+ * Otherwise the latest candidate is selected.
  * Builtin providers such as terraform.io/builtin/terraform are ignored.
+ * @param existing the providers in the existing .terraform.lock.hcl
  */
 export const checkRequirements = (
   requirements: ProviderRequirement[],
   lock: LockFile,
+  existing: LockedProvider[] = [],
 ): CheckResult => {
   const errors: string[] = [];
-  /** provider address -> pinned version in the root module */
-  const pinned = new Map<string, string>();
-  /** provider address -> the sources requiring it */
-  const sources = new Map<string, string[]>();
+  /** provider address -> the requirements */
+  const byProvider = new Map<string, ProviderRequirement[]>();
   for (const r of requirements) {
     if (isBuiltin(r.provider)) {
       continue;
     }
-    const list = sources.get(r.provider) ?? [];
-    const desc = describeSource(r.source);
-    if (!list.includes(desc)) {
-      list.push(desc);
-    }
-    sources.set(r.provider, list);
-    if (r.source === "root") {
-      const version = exactVersion(r.constraint);
-      if (version !== undefined) {
-        pinned.set(r.provider, version);
-      }
-    }
+    byProvider.set(r.provider, [...(byProvider.get(r.provider) ?? []), r]);
   }
 
   const providers: LockedProvider[] = [];
-  for (const [provider, list] of [...sources].sort((a, b) =>
+  for (const [provider, reqs] of [...byProvider].sort((a, b) =>
     a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
   )) {
-    const version = pinned.get(provider);
-    if (version === undefined) {
+    let terms: ReturnType<typeof parseConstraints>;
+    try {
+      terms = reqs.flatMap((r) => parseConstraints(r.constraint));
+    } catch (error) {
       errors.push(
-        `${provider} isn't pinned to a single version in required_providers of the root module (required by ${list.join(", ")}). Pin it like version = "1.2.3" in required_providers of the root module`,
+        `${provider}: ${error instanceof Error ? error.message : String(error)}`,
       );
       continue;
     }
-    const hashes = findHashes(lock, provider, version);
-    if (hashes === undefined) {
+    const allowed =
+      lock.providers.find((p) => p.provider === provider)?.versions ?? [];
+    const candidates = allowed.filter((v) => satisfies(v.version, terms));
+    if (candidates.length === 0) {
+      const required = reqs
+        .map(
+          (r) =>
+            `${r.constraint === "" ? "any version" : r.constraint} (${describeSource(r.source)})`,
+        )
+        .join(", ");
+      const allowedVersions =
+        allowed.length === 0
+          ? "no version is allowed"
+          : `allowed versions: ${allowed.map((v) => v.version).join(", ")}`;
       errors.push(
-        `${provider} ${version} isn't allowed. Add the version to the provider versions file and merge it first`,
+        `no allowed version of ${provider} satisfies the version constraints: ${required}; ${allowedVersions}. Add a version to the provider versions file and merge it first, or change the version constraints`,
       );
       continue;
     }
-    if (!hashes.some((h) => h.startsWith("h1:"))) {
+    const lockedVersion = existing.find(
+      (e) => e.provider === provider,
+    )?.version;
+    const selected =
+      candidates.find((v) => v.version === lockedVersion) ??
+      [...candidates].sort((a, b) => compareVersions(b.version, a.version))[0];
+    if (!selected.hashes.some((h) => h.startsWith("h1:"))) {
       errors.push(
-        `${provider} ${version} has no h1: hash in the provider lock file`,
+        `${provider} ${selected.version} has no h1: hash in the provider lock file`,
       );
       continue;
     }
-    providers.push({ provider, version, constraints: version, hashes });
+    const constraints = constraintsString(terms);
+    providers.push({
+      provider,
+      version: selected.version,
+      ...(constraints !== "" ? { constraints } : {}),
+      hashes: selected.hashes,
+    });
   }
   return { providers: errors.length > 0 ? [] : providers, errors };
 };

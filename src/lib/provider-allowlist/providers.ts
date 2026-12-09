@@ -74,15 +74,6 @@ const builtinPrefix = "terraform.io/builtin/";
 export const isBuiltin = (provider: string): boolean =>
   provider.startsWith(builtinPrefix);
 
-const exactPattern = /^=?\s*v?([0-9]+\.[0-9]+\.[0-9]+)$/;
-
-/**
- * Returns the version if the constraint matches only one version, e.g. "6.13.0" or "= 6.13.0".
- * Otherwise returns undefined.
- */
-export const exactVersion = (constraint: string): string | undefined =>
-  exactPattern.exec(constraint.trim())?.[1];
-
 const terraformRegistryPrefix = "registry.terraform.io/";
 const opentofuRegistryPrefix = "registry.opentofu.org/";
 

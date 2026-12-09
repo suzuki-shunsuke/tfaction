@@ -166,8 +166,8 @@ In a root module where `provider_allowlist` is enabled, `terraform-init` works a
 
 1. Reads `terraform-providers-lock.yaml`
 2. Lists the required providers without installing them. It initializes modules and the backend first, so the backend's credentials are required as before. The providers required by the root module, child modules, test files (`*.tftest.hcl`), and the state, and implicitly used providers, are listed. Builtin providers such as `terraform.io/builtin/terraform` are ignored
-3. Checks that every listed provider is pinned to a single version in `required_providers` of the root module, that the version is in `terraform-providers-lock.yaml`, and that it has an `h1:` hash. `"6.13.0"`, `"= 6.13.0"`, and `"=6.13.0"` are treated as pinned
-4. In a pull request, generates `.terraform.lock.hcl` from `terraform-providers-lock.yaml`. If it differs from the existing file, commits it and fails, so that CI runs again
+3. Selects a version of each listed provider from the versions in `terraform-providers-lock.yaml`. The version must satisfy all version constraints in the configuration (the root module, child modules, and test files). Providers without constraints, such as implicitly used providers and providers only in the state, can use any allowed version. If the version in the existing `.terraform.lock.hcl` satisfies them, it is kept. Otherwise the latest one is selected, in the same way as `terraform init`. If no allowed version satisfies the constraints, or the selected version has no `h1:` hash, `terraform-init` fails
+4. In a pull request, generates `.terraform.lock.hcl` with the selected versions and their hashes in `terraform-providers-lock.yaml`. `constraints` is written in the same way as Terraform. If it differs from the existing file, commits it and fails, so that CI runs again
 5. Outside pull requests, doesn't change `.terraform.lock.hcl` but checks that each provider version in it is allowed and that all of its hashes are in `terraform-providers-lock.yaml`. An exact match isn't required, so adding platforms doesn't break existing root modules
 6. Runs `init -input=false -lockfile=readonly`
 
@@ -176,20 +176,22 @@ terraform {
   required_providers {
     github = {
       source  = "integrations/github"
-      version = "6.13.0"
+      version = "~> 6.12" # 6.13.0 is selected if 6.12.0 and 6.13.0 are allowed and there is no lock file
     }
   }
 }
 ```
 
+Adding a newer version to `terraform-provider-versions.yaml` doesn't change `.terraform.lock.hcl` of root modules whose locked version is still allowed and satisfies the constraints.
+
 `terraform-init` doesn't run `providers lock` or retry `init` for root modules where `provider_allowlist` is enabled.
 
-Don't run `terraform providers lock` on your machine. It rewrites `constraints` and the hashes in `.terraform.lock.hcl`.
+Don't run `terraform providers lock` on your machine. It adds hashes got from the registry to `.terraform.lock.hcl`.
 
 ## Use a new provider version
 
 1. Add the version to `terraform-provider-versions.yaml` in a pull request. `generate-provider-lock` commits the hashes. Review and merge it
-2. Update `required_providers` of the root module in a pull request. `terraform-init` commits `.terraform.lock.hcl`
+2. Update `required_providers` of the root module in a pull request if the version constraints don't allow the version, or remove the provider from `.terraform.lock.hcl` to select the latest allowed version. `terraform-init` commits `.terraform.lock.hcl`
 
 ## Migration
 
