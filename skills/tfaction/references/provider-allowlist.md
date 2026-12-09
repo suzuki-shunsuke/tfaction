@@ -24,6 +24,7 @@ The flow is:
 - It doesn't protect against a malicious pull request author. They can disable the setting or change the workflow. Protect `tfaction-root.yaml`, `tfaction.yaml`, the workflows, and the two files below with CODEOWNERS and branch rulesets.
 - The reviewer of a pull request changing `terraform-provider-versions.yaml` decides whether to allow a version. Nobody can verify the hash values themselves. Decide the criteria (e.g. the version has been public for a while, or it is confirmed by an external source).
 - The hashes got when the version is added are trusted (trust on first use). A package replaced before that isn't detected. A package replaced after that makes `init` fail with a checksum mismatch.
+- Changing `platforms` gets the hashes of all existing versions again, which is a new trust event: a package replaced after the version was added gets into `terraform-providers-lock.yaml` with its new hashes, and root modules accept it after the pull request is merged. Review such a pull request carefully: the hashes of existing versions shouldn't change except the `h1:` hashes of added or removed platforms.
 - Merge pull requests changing `terraform-provider-versions.yaml` after a human review. Don't merge them automatically (e.g. by Renovate's automerge).
 - The CLI configuration's `dev_overrides` bypasses the lock file. Don't set it in CI.
 

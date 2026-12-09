@@ -89,14 +89,26 @@ const opentofuRegistryPrefix = "registry.opentofu.org/";
 /**
  * `tofu providers` shows the provider addresses in the state as they are written.
  * A state written by Terraform has registry.terraform.io addresses,
- * but `tofu init` reads them as registry.opentofu.org addresses.
+ * but `tofu init` reads them as registry.opentofu.org addresses
+ * unless the configuration references the registry.terraform.io address.
  * This converts the requirements from the state in the same way.
+ * OpenTofu doesn't convert them if OPENTOFU_STATEFILE_PROVIDER_ADDRESS_TRANSLATION is "0".
+ * https://github.com/opentofu/opentofu/blob/v1.13.11/internal/tofumigrate/tofumigrate.go
  */
 export const normalizeForOpenTofu = (
   requirements: ProviderRequirement[],
-): ProviderRequirement[] =>
-  requirements.map((r) =>
-    r.source === "state" && r.provider.startsWith(terraformRegistryPrefix)
+  translationDisabled = false,
+): ProviderRequirement[] => {
+  if (translationDisabled) {
+    return requirements;
+  }
+  const referenced = new Set(
+    requirements.filter((r) => r.source !== "state").map((r) => r.provider),
+  );
+  return requirements.map((r) =>
+    r.source === "state" &&
+    r.provider.startsWith(terraformRegistryPrefix) &&
+    !referenced.has(r.provider)
       ? {
           ...r,
           provider:
@@ -105,3 +117,4 @@ export const normalizeForOpenTofu = (
         }
       : r,
   );
+};

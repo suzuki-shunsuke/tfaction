@@ -75,7 +75,10 @@ const listRequirements = async (
     }
     const requirements = parseProviders(result.stdout);
     return input.tfCommand === "tofu"
-      ? normalizeForOpenTofu(requirements)
+      ? normalizeForOpenTofu(
+          requirements,
+          process.env.OPENTOFU_STATEFILE_PROVIDER_ADDRESS_TRANSLATION === "0",
+        )
       : requirements;
   } finally {
     // Otherwise the following init would also use the empty plugin directory.

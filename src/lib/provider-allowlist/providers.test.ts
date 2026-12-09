@@ -175,3 +175,25 @@ describe("normalizeForOpenTofu", () => {
     ]);
   });
 });
+
+describe("normalizeForOpenTofu (references)", () => {
+  const requirements = [
+    {
+      provider: "registry.terraform.io/hashicorp/null",
+      constraint: "3.2.3",
+      source: "root",
+    },
+    {
+      provider: "registry.terraform.io/hashicorp/null",
+      constraint: "",
+      source: "state",
+    },
+  ];
+  it("keeps state addresses referenced by the configuration", () => {
+    expect(normalizeForOpenTofu(requirements)).toStrictEqual(requirements);
+  });
+  it("keeps all addresses if the translation is disabled", () => {
+    const stateOnly = [requirements[1]];
+    expect(normalizeForOpenTofu(stateOnly, true)).toStrictEqual(stateOnly);
+  });
+});
