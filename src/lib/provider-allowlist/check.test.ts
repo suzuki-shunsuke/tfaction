@@ -10,11 +10,13 @@ const lock: LockFile = {
   providers: [
     {
       provider: nullAddr,
-      versions: [{ version: "3.2.3", hashes: ["h1:a", "zh:b"] }],
+      versions: [
+        { version: "3.2.3", zh: ["zh:b"], h1: { linux_amd64: "h1:a" } },
+      ],
     },
     {
       provider: timeAddr,
-      versions: [{ version: "0.12.1", hashes: ["zh:only"] }],
+      versions: [{ version: "0.12.1", zh: ["zh:only"], h1: {} }],
     },
   ],
 };
@@ -25,10 +27,10 @@ const multiLock: LockFile = {
     {
       provider: nullAddr,
       versions: [
-        { version: "3.2.2", hashes: ["h1:322"] },
-        { version: "3.2.3", hashes: ["h1:323"] },
-        { version: "3.3.0", hashes: ["h1:330"] },
-        { version: "4.0.0", hashes: ["h1:400"] },
+        { version: "3.2.2", zh: [], h1: { linux_amd64: "h1:322" } },
+        { version: "3.2.3", zh: [], h1: { linux_amd64: "h1:323" } },
+        { version: "3.3.0", zh: [], h1: { linux_amd64: "h1:330" } },
+        { version: "4.0.0", zh: [], h1: { linux_amd64: "h1:400" } },
       ],
     },
   ],

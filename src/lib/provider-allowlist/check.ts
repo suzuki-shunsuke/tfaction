@@ -1,4 +1,9 @@
-import { compareVersions, findHashes, type LockFile } from "./files";
+import {
+  compareVersions,
+  findHashes,
+  versionHashes,
+  type LockFile,
+} from "./files";
 import type { LockedProvider } from "./lock-hcl";
 import { constraintsString, parseConstraints, satisfies } from "./constraints";
 import { isBuiltin, type ProviderRequirement } from "./providers";
@@ -88,7 +93,7 @@ export const checkRequirements = (
     const selected =
       candidates.find((v) => v.version === lockedVersion) ??
       [...candidates].sort((a, b) => compareVersions(b.version, a.version))[0];
-    if (!selected.hashes.some((h) => h.startsWith("h1:"))) {
+    if (Object.keys(selected.h1).length === 0) {
       errors.push(
         `${provider} ${selected.version} has no h1: hash in the provider allowlist lock file`,
       );
@@ -99,7 +104,7 @@ export const checkRequirements = (
       provider,
       version: selected.version,
       ...(constraints !== "" ? { constraints } : {}),
-      hashes: selected.hashes,
+      hashes: versionHashes(selected),
     });
   }
   return { providers: errors.length > 0 ? [] : providers, errors };

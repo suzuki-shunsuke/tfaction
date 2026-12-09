@@ -24,7 +24,7 @@ The flow is:
 - It doesn't protect against a malicious pull request author. They can disable the setting or change the workflow. Protect `tfaction-root.yaml`, `tfaction.yaml`, the workflows, and the two files below with CODEOWNERS and branch rulesets.
 - The reviewer of a pull request changing `tf-provider-allowlist.yaml` decides whether to allow a version. Nobody can verify the hash values themselves. Decide the criteria (e.g. the version has been public for a while, or it is confirmed by an external source).
 - The hashes got when the version is added are trusted (trust on first use). A package replaced before that isn't detected. A package replaced after that makes `init` fail with a checksum mismatch.
-- Changing `platforms` gets the hashes of all existing versions again, which is a new trust event: a package replaced after the version was added gets into `tf-provider-allowlist-lock.yaml` with its new hashes, and root modules accept it after the pull request is merged. Review such a pull request carefully: the hashes of existing versions shouldn't change except the `h1:` hashes of added or removed platforms.
+- Adding a platform to `platforms` gets only the `h1:` hash of the platform for existing versions. The `zh:` hashes got from the registry at that time must include all existing `zh:` hashes. `zh:` hashes are the hashes of the packages of all platforms, so a package replaced after the version was added makes `generate-provider-lock` fail. If a package for the platform didn't exist when the version was added, its hash is trusted when the platform is added.
 - Merge pull requests changing `tf-provider-allowlist.yaml` after a human review. Don't merge them automatically (e.g. by Renovate's automerge).
 - The CLI configuration's `dev_overrides` bypasses the lock file. Don't set it in CI.
 
@@ -67,10 +67,16 @@ providers:
   - provider: "registry.terraform.io/integrations/github"
     versions:
       - version: "6.13.0"
-        hashes:
-          - "h1:..."
+        zh:
           - "zh:..."
+          - "zh:..."
+        h1:
+          darwin_arm64: "h1:..."
+          linux_amd64: "h1:..."
 ```
+
+- `zh`: the hashes of the zip packages of all platforms released for the version, in the provider's `SHA256SUMS`. They don't depend on `platforms`
+- `h1`: the hash of the unpacked package per platform in `platforms`. Terraform and OpenTofu record `h1:` hashes without platforms in `.terraform.lock.hcl`, so this file records which platform each `h1:` hash belongs to
 
 ## Generate tf-provider-allowlist-lock.yaml
 
@@ -117,12 +123,14 @@ Inputs:
 
 The action:
 
-- gets the hashes of provider versions that aren't in `tf-provider-allowlist-lock.yaml` with `providers lock -platform=...`. The hashes of existing versions are kept as they are. If `platforms` is changed, the hashes of all versions are got again
+- gets the hashes of provider versions that aren't in `tf-provider-allowlist-lock.yaml` with `providers lock -platform=...`. It runs `providers lock` per platform to know which platform each `h1:` hash belongs to
+- keeps the hashes of existing versions as they are. For platforms added to `platforms`, it gets only their `h1:` hashes, and checks that the `zh:` hashes got from the registry include all existing `zh:` hashes. If not, it fails because a package may have been replaced or removed in the registry. New `zh:` hashes are added
+- removes the `h1:` hashes of platforms removed from `platforms`
 - removes versions that aren't in `tf-provider-allowlist.yaml`
 - commits `tf-provider-allowlist-lock.yaml` and fails if it is changed, so that CI runs again
 - supports only `pull_request` events
 
-The hashes of existing versions aren't checked again, so a hand edit of them isn't detected. Protect the file with CODEOWNERS.
+The hashes of existing versions aren't checked again unless a platform is added, so a hand edit of them isn't detected. Protect the file with CODEOWNERS.
 
 ## Enable provider_allowlist
 

@@ -25,9 +25,10 @@ providers:
   - provider: "${nullAddr}"
     versions:
       - version: "3.2.3"
-        hashes:
-          - "h1:a"
+        zh:
           - "zh:b"
+        h1:
+          linux_amd64: "h1:a"
 `;
 
 const providersOutput = `

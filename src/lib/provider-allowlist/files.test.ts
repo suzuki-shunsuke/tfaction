@@ -5,7 +5,6 @@ import {
   parseLockFile,
   parseVersionsFile,
   renderLockFile,
-  samePlatforms,
 } from "./files";
 
 const validVersions = `platforms:
@@ -71,20 +70,26 @@ providers:
 });
 
 describe("renderLockFile", () => {
-  it("sorts platforms, providers, versions, and hashes", () => {
+  it("sorts platforms, providers, versions, zh: hashes, and the platforms of h1: hashes", () => {
     const content = renderLockFile({
       platforms: ["linux_amd64", "darwin_arm64"],
       providers: [
         {
           provider: "registry.terraform.io/integrations/github",
           versions: [
-            { version: "6.13.0", hashes: ["zh:b", "h1:a"] },
-            { version: "6.9.0", hashes: ["h1:c"] },
+            {
+              version: "6.13.0",
+              zh: ["zh:b", "zh:a"],
+              h1: { linux_amd64: "h1:l", darwin_arm64: "h1:d" },
+            },
+            { version: "6.9.0", zh: ["zh:c"], h1: { linux_amd64: "h1:c" } },
           ],
         },
         {
           provider: "registry.terraform.io/hashicorp/null",
-          versions: [{ version: "3.2.3", hashes: ["h1:d"] }],
+          versions: [
+            { version: "3.2.3", zh: ["zh:e"], h1: { linux_amd64: "h1:e" } },
+          ],
         },
       ],
     });
@@ -96,17 +101,24 @@ providers:
   - provider: "registry.terraform.io/hashicorp/null"
     versions:
       - version: "3.2.3"
-        hashes:
-          - "h1:d"
+        zh:
+          - "zh:e"
+        h1:
+          linux_amd64: "h1:e"
   - provider: "registry.terraform.io/integrations/github"
     versions:
       - version: "6.9.0"
-        hashes:
-          - "h1:c"
+        zh:
+          - "zh:c"
+        h1:
+          linux_amd64: "h1:c"
       - version: "6.13.0"
-        hashes:
-          - "h1:a"
+        zh:
+          - "zh:a"
           - "zh:b"
+        h1:
+          darwin_arm64: "h1:d"
+          linux_amd64: "h1:l"
 `);
   });
 
@@ -116,7 +128,9 @@ providers:
       providers: [
         {
           provider: "registry.terraform.io/hashicorp/null",
-          versions: [{ version: "3.2.3", hashes: ["h1:d", "zh:e"] }],
+          versions: [
+            { version: "3.2.3", zh: ["zh:e"], h1: { linux_amd64: "h1:d" } },
+          ],
         },
       ],
     };
@@ -124,20 +138,65 @@ providers:
   });
 });
 
+describe("parseLockFile", () => {
+  it.each([
+    [
+      "an h1: hash in zh",
+      `platforms: [linux_amd64]
+providers:
+  - provider: registry.terraform.io/hashicorp/null
+    versions:
+      - version: "3.2.3"
+        zh: ["h1:x"]
+        h1: {}
+`,
+    ],
+    [
+      "an invalid platform",
+      `platforms: [linux_amd64]
+providers:
+  - provider: registry.terraform.io/hashicorp/null
+    versions:
+      - version: "3.2.3"
+        zh: []
+        h1: {linux: "h1:x"}
+`,
+    ],
+    [
+      "the old format",
+      `platforms: [linux_amd64]
+providers:
+  - provider: registry.terraform.io/hashicorp/null
+    versions:
+      - version: "3.2.3"
+        hashes: ["h1:x"]
+`,
+    ],
+  ])("rejects %s", (_, content) => {
+    expect(() => parseLockFile(content, "l.yaml")).toThrow("l.yaml is invalid");
+  });
+});
+
 describe("findHashes", () => {
   const lock = {
-    platforms: ["linux_amd64"],
+    platforms: ["linux_amd64", "darwin_arm64"],
     providers: [
       {
         provider: "registry.terraform.io/hashicorp/null",
-        versions: [{ version: "3.2.3", hashes: ["h1:d"] }],
+        versions: [
+          {
+            version: "3.2.3",
+            zh: ["zh:a", "zh:b"],
+            h1: { linux_amd64: "h1:l", darwin_arm64: "h1:d" },
+          },
+        ],
       },
     ],
   };
-  it("finds the hashes of an allowed version", () => {
+  it("returns the h1: and zh: hashes of an allowed version", () => {
     expect(
-      findHashes(lock, "registry.terraform.io/hashicorp/null", "3.2.3"),
-    ).toStrictEqual(["h1:d"]);
+      findHashes(lock, "registry.terraform.io/hashicorp/null", "3.2.3")?.sort(),
+    ).toStrictEqual(["h1:d", "h1:l", "zh:a", "zh:b"]);
   });
   it("returns undefined for a version which isn't allowed", () => {
     expect(
@@ -146,21 +205,6 @@ describe("findHashes", () => {
     expect(
       findHashes(lock, "registry.opentofu.org/hashicorp/null", "3.2.3"),
     ).toBeUndefined();
-  });
-});
-
-describe("samePlatforms", () => {
-  it("compares platforms as sets", () => {
-    expect(
-      samePlatforms(
-        ["linux_amd64", "darwin_arm64"],
-        ["darwin_arm64", "linux_amd64"],
-      ),
-    ).toBe(true);
-    expect(
-      samePlatforms(["linux_amd64"], ["linux_amd64", "darwin_arm64"]),
-    ).toBe(false);
-    expect(samePlatforms([], ["linux_amd64"])).toBe(false);
   });
 });
 
