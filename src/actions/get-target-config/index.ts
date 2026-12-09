@@ -27,7 +27,7 @@ export interface TargetConfig {
   enable_trivy: boolean;
   tflint_fix: boolean;
   terraform_command: string;
-  /** Whether only provider versions in the central provider lock file are allowed */
+  /** Whether only provider versions in the central provider allowlist lock file are allowed */
   provider_allowlist_enabled?: boolean;
 
   // Optional (may not be set depending on config)

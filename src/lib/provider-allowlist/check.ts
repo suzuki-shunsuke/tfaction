@@ -78,7 +78,7 @@ export const checkRequirements = (
           ? "no version is allowed"
           : `allowed versions: ${allowed.map((v) => v.version).join(", ")}`;
       errors.push(
-        `no allowed version of ${provider} satisfies the version constraints: ${required}; ${allowedVersions}. Add a version to the provider versions file and merge it first, or change the version constraints`,
+        `no allowed version of ${provider} satisfies the version constraints: ${required}; ${allowedVersions}. Add a version to the provider allowlist file and merge it first, or change the version constraints`,
       );
       continue;
     }
@@ -90,7 +90,7 @@ export const checkRequirements = (
       [...candidates].sort((a, b) => compareVersions(b.version, a.version))[0];
     if (!selected.hashes.some((h) => h.startsWith("h1:"))) {
       errors.push(
-        `${provider} ${selected.version} has no h1: hash in the provider lock file`,
+        `${provider} ${selected.version} has no h1: hash in the provider allowlist lock file`,
       );
       continue;
     }
@@ -130,7 +130,7 @@ export const checkExistingLock = (
     const unknown = l.hashes.filter((h) => !allowedSet.has(h));
     if (unknown.length > 0) {
       errors.push(
-        `.terraform.lock.hcl contains hashes of ${l.provider} ${l.version} which aren't in the provider lock file: ${unknown.join(", ")}`,
+        `.terraform.lock.hcl contains hashes of ${l.provider} ${l.version} which aren't in the provider allowlist lock file: ${unknown.join(", ")}`,
       );
     }
     if (!l.hashes.some((h) => h.startsWith("h1:"))) {

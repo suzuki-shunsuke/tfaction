@@ -11,7 +11,7 @@ export type LockFileLocation = {
 };
 
 /**
- * Gets the content of the central provider lock file with the GitHub API.
+ * Gets the content of the central provider allowlist lock file with the GitHub API.
  * The raw media type is used so that files over 1 MB can be got.
  */
 export const fetchLockFile = async (
@@ -41,7 +41,7 @@ export const fetchLockFile = async (
     return data;
   } catch (error) {
     throw new Error(
-      `failed to get the provider lock file ${name}${ref ? ` (ref: ${ref})` : ""}: ${error instanceof Error ? error.message : String(error)}`,
+      `failed to get the provider allowlist lock file ${name}${ref ? ` (ref: ${ref})` : ""}: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }

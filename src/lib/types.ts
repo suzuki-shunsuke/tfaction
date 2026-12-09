@@ -119,15 +119,15 @@ const AvailableProvider = z.object({
 });
 export type AvailableProvider = z.infer<typeof AvailableProvider>;
 
-// Allow only provider versions and hashes in the central provider lock file.
+// Allow only provider versions and hashes in the central provider allowlist lock file.
 const ProviderAllowlistEnabled = z.object({
   enabled: z.boolean().optional(),
 });
 
 const ProviderAllowlist = z.object({
   enabled: z.boolean().optional(),
-  // The location of the central provider lock file.
-  // By default, terraform-providers-lock.yaml in the default branch of the same repository.
+  // The location of the central provider allowlist lock file.
+  // By default, tf-provider-allowlist-lock.yaml in the default branch of the same repository.
   lock_file: z
     .object({
       repo_owner: z.string().optional(),

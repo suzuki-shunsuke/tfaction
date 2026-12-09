@@ -9,31 +9,31 @@ This feature is opt-in. It supports Terraform and OpenTofu, but not Terragrunt.
 It applies only to root modules, not to [modules](module.md).
 :::
 
-`provider_allowlist` makes root modules use only the provider versions and hashes in a central provider lock file.
+`provider_allowlist` makes root modules use only the provider versions and hashes in a central provider allowlist lock file.
 It prevents provider versions whose safety isn't confirmed, such as a newly published malicious version or a package replaced in the registry, from being run in CI by a pull request of a root module.
 
 The flow is:
 
-1. You list the allowed provider versions in `terraform-provider-versions.yaml`.
-2. In a pull request that changes it, the `generate-provider-lock` action gets the hashes of the new versions and commits `terraform-providers-lock.yaml`. You review and merge the pull request.
-3. In a root module where `provider_allowlist` is enabled, the `terraform-init` action generates `.terraform.lock.hcl` only from `terraform-providers-lock.yaml` and runs `init -lockfile=readonly`.
+1. You list the allowed provider versions in `tf-provider-allowlist.yaml`.
+2. In a pull request that changes it, the `generate-provider-lock` action gets the hashes of the new versions and commits `tf-provider-allowlist-lock.yaml`. You review and merge the pull request.
+3. In a root module where `provider_allowlist` is enabled, the `terraform-init` action generates `.terraform.lock.hcl` only from `tf-provider-allowlist-lock.yaml` and runs `init -lockfile=readonly`.
 
 ## What it protects against and what it assumes
 
 - It protects against compromised upstream releases (a malicious new version, or a package replaced in the registry) getting in through pull requests by Renovate or developers.
 - It doesn't protect against a malicious pull request author. They can disable the setting or change the workflow. Protect `tfaction-root.yaml`, `tfaction.yaml`, the workflows, and the two files below with CODEOWNERS and branch rulesets.
-- The reviewer of a pull request changing `terraform-provider-versions.yaml` decides whether to allow a version. Nobody can verify the hash values themselves. Decide the criteria (e.g. the version has been public for a while, or it is confirmed by an external source).
+- The reviewer of a pull request changing `tf-provider-allowlist.yaml` decides whether to allow a version. Nobody can verify the hash values themselves. Decide the criteria (e.g. the version has been public for a while, or it is confirmed by an external source).
 - The hashes got when the version is added are trusted (trust on first use). A package replaced before that isn't detected. A package replaced after that makes `init` fail with a checksum mismatch.
-- Changing `platforms` gets the hashes of all existing versions again, which is a new trust event: a package replaced after the version was added gets into `terraform-providers-lock.yaml` with its new hashes, and root modules accept it after the pull request is merged. Review such a pull request carefully: the hashes of existing versions shouldn't change except the `h1:` hashes of added or removed platforms.
-- Merge pull requests changing `terraform-provider-versions.yaml` after a human review. Don't merge them automatically (e.g. by Renovate's automerge).
+- Changing `platforms` gets the hashes of all existing versions again, which is a new trust event: a package replaced after the version was added gets into `tf-provider-allowlist-lock.yaml` with its new hashes, and root modules accept it after the pull request is merged. Review such a pull request carefully: the hashes of existing versions shouldn't change except the `h1:` hashes of added or removed platforms.
+- Merge pull requests changing `tf-provider-allowlist.yaml` after a human review. Don't merge them automatically (e.g. by Renovate's automerge).
 - The CLI configuration's `dev_overrides` bypasses the lock file. Don't set it in CI.
 
-## terraform-provider-versions.yaml
+## tf-provider-allowlist.yaml
 
 Written by humans.
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/terraform-provider-versions.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tf-provider-allowlist.json
 platforms:
   - linux_amd64
   - darwin_arm64
@@ -54,12 +54,12 @@ The [JSON Schema](json-schema.md) is available.
 - `platforms`: one or more platforms. Include the platform of CI (usually `linux_amd64`) and the platforms of developers' machines. Otherwise `terraform init` on a developer's machine adds the `h1:` hash of their platform to `.terraform.lock.hcl`, and the pull request's CI removes it again
   - If a version isn't released for some of the platforms, `generate-provider-lock` fails. Don't use the version, or remove the platform
 
-## terraform-providers-lock.yaml
+## tf-provider-allowlist-lock.yaml
 
 Generated by `generate-provider-lock`. Don't edit it.
 
 ```yaml
-# This file is generated by tfaction. Don't edit it.
+# This file is generated. Don't edit it.
 platforms:
   - "darwin_arm64"
   - "linux_amd64"
@@ -72,18 +72,18 @@ providers:
           - "zh:..."
 ```
 
-## Generate terraform-providers-lock.yaml
+## Generate tf-provider-allowlist-lock.yaml
 
 Run the `generate-provider-lock` action in pull requests that change either file.
 The repository can be a Terraform monorepo itself, or a dedicated repository shared by several monorepos. `generate-provider-lock` doesn't read `tfaction-root.yaml`.
 
 ```yaml
-name: Generate the provider lock file
+name: Generate the provider allowlist lock file
 on:
   pull_request:
     paths:
-      - terraform-provider-versions.yaml
-      - terraform-providers-lock.yaml
+      - tf-provider-allowlist.yaml
+      - tf-provider-allowlist-lock.yaml
 jobs:
   generate:
     runs-on: ubuntu-26.04
@@ -110,16 +110,16 @@ jobs:
 
 Inputs:
 
-- `provider_versions_file`: the path from the git root directory. The default value is `terraform-provider-versions.yaml`
-- `provider_lock_file`: the path from the git root directory. The default value is `terraform-providers-lock.yaml`
-- `provider_lock_terraform_command`: `terraform` or `tofu`. The default value is `terraform`. Terraform can get the hashes of `registry.opentofu.org/...` providers too. The command must be available in the git root directory (e.g. installed by aqua)
+- `provider_allowlist_file`: the path from the git root directory. The default value is `tf-provider-allowlist.yaml`
+- `provider_allowlist_lock_file`: the path from the git root directory. The default value is `tf-provider-allowlist-lock.yaml`
+- `provider_allowlist_terraform_command`: `terraform` or `tofu`. The default value is `terraform`. Terraform can get the hashes of `registry.opentofu.org/...` providers too. The command must be available in the git root directory (e.g. installed by aqua)
 - `csm_actions_server_repository`: the server repository of [Securefix Action](csm-actions.md). If set, the commit is created via Securefix Action
 
 The action:
 
-- gets the hashes of provider versions that aren't in `terraform-providers-lock.yaml` with `providers lock -platform=...`. The hashes of existing versions are kept as they are. If `platforms` is changed, the hashes of all versions are got again
-- removes versions that aren't in `terraform-provider-versions.yaml`
-- commits `terraform-providers-lock.yaml` and fails if it is changed, so that CI runs again
+- gets the hashes of provider versions that aren't in `tf-provider-allowlist-lock.yaml` with `providers lock -platform=...`. The hashes of existing versions are kept as they are. If `platforms` is changed, the hashes of all versions are got again
+- removes versions that aren't in `tf-provider-allowlist.yaml`
+- commits `tf-provider-allowlist-lock.yaml` and fails if it is changed, so that CI runs again
 - supports only `pull_request` events
 
 The hashes of existing versions aren't checked again, so a hand edit of them isn't detected. Protect the file with CODEOWNERS.
@@ -133,7 +133,7 @@ provider_allowlist:
     repo_owner: my-org # optional. This repository by default. Set repo_owner and repo_name together
     repo_name: terraform-providers
     ref: main # optional. The default branch of the repository by default
-    path: terraform-providers-lock.yaml # optional. The default value is terraform-providers-lock.yaml
+    path: tf-provider-allowlist-lock.yaml # optional. The default value is tf-provider-allowlist-lock.yaml
 target_groups:
   - working_directory: github/**
     provider_allowlist:
@@ -147,8 +147,8 @@ provider_allowlist:
 
 `enabled` is resolved in the order of `tfaction.yaml`, the target group, and `tfaction-root.yaml`.
 
-`terraform-providers-lock.yaml` is read with the GitHub API, not from the checkout of the pull request.
-So a pull request can't allow a version by adding it to the file in the same pull request: merge the pull request changing `terraform-provider-versions.yaml` first.
+`tf-provider-allowlist-lock.yaml` is read with the GitHub API, not from the checkout of the pull request.
+So a pull request can't allow a version by adding it to the file in the same pull request: merge the pull request changing `tf-provider-allowlist.yaml` first.
 
 If you set `ref` to a branch other than the default branch, anyone who can push to the branch can change the allowed versions. Use a protected branch.
 
@@ -167,11 +167,11 @@ When it's unset, `github_token` is used.
 
 In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows in both pull requests and other events (apply, drift detection, and so on):
 
-1. Reads `terraform-providers-lock.yaml`
+1. Reads `tf-provider-allowlist-lock.yaml`
 2. Lists the required providers without installing them. It initializes modules and the backend first, so the backend's credentials are required as before. The providers required by the root module, child modules, test files (`*.tftest.hcl`), and the state, and implicitly used providers, are listed. Builtin providers such as `terraform.io/builtin/terraform` are ignored
-3. Selects a version of each listed provider from the versions in `terraform-providers-lock.yaml`. The version must satisfy all version constraints in the configuration (the root module, child modules, and test files). Providers without constraints, such as implicitly used providers and providers only in the state, can use any allowed version. If the version in the existing `.terraform.lock.hcl` satisfies them, it is kept. Otherwise the latest one is selected, in the same way as `terraform init`. If no allowed version satisfies the constraints, or the selected version has no `h1:` hash, `terraform-init` fails
-4. In a pull request, generates `.terraform.lock.hcl` with the selected versions and their hashes in `terraform-providers-lock.yaml`. `constraints` is written in the same way as Terraform. If it differs from the existing file, commits it and fails, so that CI runs again
-5. Outside pull requests, doesn't change `.terraform.lock.hcl` but checks that each provider version in it is allowed and that all of its hashes are in `terraform-providers-lock.yaml`. An exact match isn't required, so adding platforms doesn't break existing root modules
+3. Selects a version of each listed provider from the versions in `tf-provider-allowlist-lock.yaml`. The version must satisfy all version constraints in the configuration (the root module, child modules, and test files). Providers without constraints, such as implicitly used providers and providers only in the state, can use any allowed version. If the version in the existing `.terraform.lock.hcl` satisfies them, it is kept. Otherwise the latest one is selected, in the same way as `terraform init`. If no allowed version satisfies the constraints, or the selected version has no `h1:` hash, `terraform-init` fails
+4. In a pull request, generates `.terraform.lock.hcl` with the selected versions and their hashes in `tf-provider-allowlist-lock.yaml`. `constraints` is written in the same way as Terraform. If it differs from the existing file, commits it and fails, so that CI runs again
+5. Outside pull requests, doesn't change `.terraform.lock.hcl` but checks that each provider version in it is allowed and that all of its hashes are in `tf-provider-allowlist-lock.yaml`. An exact match isn't required, so adding platforms doesn't break existing root modules
 6. Runs `init -input=false -lockfile=readonly`
 
 ```tf
@@ -185,7 +185,7 @@ terraform {
 }
 ```
 
-Adding a newer version to `terraform-provider-versions.yaml` doesn't change `.terraform.lock.hcl` of root modules whose locked version is still allowed and satisfies the constraints.
+Adding a newer version to `tf-provider-allowlist.yaml` doesn't change `.terraform.lock.hcl` of root modules whose locked version is still allowed and satisfies the constraints.
 
 `terraform-init` doesn't run `providers lock` or retry `init` for root modules where `provider_allowlist` is enabled.
 
@@ -193,13 +193,13 @@ Don't run `terraform providers lock` on your machine. It adds hashes got from th
 
 ## Use a new provider version
 
-1. Add the version to `terraform-provider-versions.yaml` in a pull request. `generate-provider-lock` commits the hashes. Review and merge it
+1. Add the version to `tf-provider-allowlist.yaml` in a pull request. `generate-provider-lock` commits the hashes. Review and merge it
 2. Update `required_providers` of the root module in a pull request if the version constraints don't allow the version, or remove the provider from `.terraform.lock.hcl` to select the latest allowed version. `terraform-init` commits `.terraform.lock.hcl`
 
 ## Migration
 
 Apply and drift detection fail until `.terraform.lock.hcl` of the root module is updated by a pull request of the root module in the following cases:
 
-- After enabling `provider_allowlist`: the existing `.terraform.lock.hcl` contains hashes added by `providers lock` (e.g. `h1:` hashes of `providers_lock_opts`' platforms), which aren't in `terraform-providers-lock.yaml`. Enabling it in `tfaction-root.yaml` or a target group doesn't run the CI of each root module. We recommend enabling it per root module with `tfaction.yaml`: the CI of the pull request updates `.terraform.lock.hcl`
-- After removing platforms from `terraform-provider-versions.yaml`: the `h1:` hashes of the platforms are removed from `terraform-providers-lock.yaml`
-- After removing a version used by a root module from `terraform-provider-versions.yaml`
+- After enabling `provider_allowlist`: the existing `.terraform.lock.hcl` contains hashes added by `providers lock` (e.g. `h1:` hashes of `providers_lock_opts`' platforms), which aren't in `tf-provider-allowlist-lock.yaml`. Enabling it in `tfaction-root.yaml` or a target group doesn't run the CI of each root module. We recommend enabling it per root module with `tfaction.yaml`: the CI of the pull request updates `.terraform.lock.hcl`
+- After removing platforms from `tf-provider-allowlist.yaml`: the `h1:` hashes of the platforms are removed from `tf-provider-allowlist-lock.yaml`
+- After removing a version used by a root module from `tf-provider-allowlist.yaml`

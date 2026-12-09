@@ -57,7 +57,7 @@ Don't read every reference file. Read only the one that matches the task.
 - [Linting and Formatting](references/lint.md) — to configure what the `test` action runs: `terraform fmt`, `terraform validate`, tflint, and other linters.
 - [Safe Apply Using Plan Files](references/plan-file.md) — to understand how the plan produced on a pull request is carried over to apply, and why a failed apply cannot simply be rerun.
 - [Store Plan Files in S3](references/plan-file-s3.md) — to store plan files in S3 instead of GitHub Artifacts (AWS and the `terraform` job type only).
-- [Allow Only Reviewed Provider Versions](references/provider-allowlist.md) — to make root modules use only the provider versions and hashes in a central provider lock file (`provider_allowlist`, opt-in), and to generate that lock file with the `generate-provider-lock` action.
+- [Allow Only Reviewed Provider Versions](references/provider-allowlist.md) — to make root modules use only the provider versions and hashes in a central provider allowlist lock file (`provider_allowlist`, opt-in), and to generate that lock file with the `generate-provider-lock` action.
 - [Follow-up PR](references/follow-up-pr.md) — to recover from a failed `terraform apply` by having tfaction create the follow-up pull request.
 - [Automatic PR Branch Updates](references/update-pr-branch.md) — to re-run plan on pull requests touching a root module after it is applied, and to keep pull request branches up to date with the base branch.
 - [Drift Detection](references/drift-detection.md) — to detect divergence between code and real infrastructure and track it as a GitHub Issue per root module. Off by default, enabled per root module.

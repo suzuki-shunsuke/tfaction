@@ -22,9 +22,9 @@ export const main = async () => {
   await run({
     isPullRequest: isPullRequestEvent(github.context.eventName),
     gitRootDir,
-    versionsFile: input.providerVersionsFile,
-    lockFile: input.providerLockFile,
-    tfCommand: input.providerLockTerraformCommand,
+    versionsFile: input.providerAllowlistFile,
+    lockFile: input.providerAllowlistLockFile,
+    tfCommand: input.providerAllowlistTerraformCommand,
     executor,
     githubToken,
     serverRepository: input.csmActionsServerRepository,

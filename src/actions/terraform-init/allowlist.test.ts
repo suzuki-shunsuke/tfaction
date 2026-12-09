@@ -107,7 +107,7 @@ const createInput = (
 
 const allowlist = {
   getLockFile: () => Promise.resolve(lockFileContent),
-  lockFileName: "owner/repo/terraform-providers-lock.yaml",
+  lockFileName: "owner/repo/tf-provider-allowlist-lock.yaml",
 };
 
 beforeEach(() => {
@@ -160,7 +160,7 @@ describe("runWithAllowlist", () => {
     expect(calls.map((c) => c.args[0])).toStrictEqual(["init", "providers"]);
   });
 
-  it("replaces hashes which aren't in the provider lock file in a pull request", async () => {
+  it("replaces hashes which aren't in the provider allowlist lock file in a pull request", async () => {
     fs.writeFileSync(lockFile, expectedLock.replace('"zh:b"', '"zh:x"'));
     const executor = createExecutor(providersOutput);
     await expect(
@@ -218,7 +218,7 @@ Providers required by configuration:
     const executor = createExecutor(providersOutput);
     await expect(
       runWithAllowlist(createInput(executor, false), allowlist),
-    ).rejects.toThrow("which aren't in the provider lock file: zh:x");
+    ).rejects.toThrow("which aren't in the provider allowlist lock file: zh:x");
     expect(executor.exec).not.toHaveBeenCalled();
     expect(commit.create).not.toHaveBeenCalled();
   });

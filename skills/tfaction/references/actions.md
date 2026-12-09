@@ -101,15 +101,15 @@ Runs `terraform plan --generate-config-out` to generate code and commits it.
 
 ## generate-provider-lock
 
-Generates the central provider lock file (`terraform-providers-lock.yaml`) from `terraform-provider-versions.yaml` and commits it.
+Generates the central provider allowlist lock file (`tf-provider-allowlist-lock.yaml`) from `tf-provider-allowlist.yaml` and commits it.
 It doesn't read tfaction-root.yaml.
 See [Allow Only Reviewed Provider Versions](provider-allowlist.md).
 
 Inputs:
 
-- provider_versions_file: The path to the provider versions file from the git root directory. The default value is `terraform-provider-versions.yaml`
-- provider_lock_file: The path to the provider lock file from the git root directory. The default value is `terraform-providers-lock.yaml`
-- provider_lock_terraform_command: `terraform` or `tofu`. The default value is `terraform`
+- provider_allowlist_file: The path to the provider allowlist file from the git root directory. The default value is `tf-provider-allowlist.yaml`
+- provider_allowlist_lock_file: The path to the provider allowlist lock file from the git root directory. The default value is `tf-provider-allowlist-lock.yaml`
+- provider_allowlist_terraform_command: `terraform` or `tofu`. The default value is `terraform`
 - csm_actions_server_repository: The server repository of Securefix Action
 
 ## get-or-create-drift-issue
@@ -347,11 +347,11 @@ In pull requests, if `init` fails, terraform-init retries it once without `-upgr
 
 terraform-init doesn't run `init -upgrade`, because it updates all providers and would hide a checksum mismatch, which may be a sign of a tampered provider package.
 
-If [provider_allowlist](provider-allowlist.md) is enabled, terraform-init generates `.terraform.lock.hcl` only from the central provider lock file and runs `init -lockfile=readonly` instead.
+If [provider_allowlist](provider-allowlist.md) is enabled, terraform-init generates `.terraform.lock.hcl` only from the central provider allowlist lock file and runs `init -lockfile=readonly` instead.
 
 Inputs:
 
-- github_token_for_provider_allowlist: GitHub Access Token to read the provider lock file of provider_allowlist. `github_token` is used by default
+- github_token_for_provider_allowlist: GitHub Access Token to read the provider allowlist lock file of provider_allowlist. `github_token` is used by default
 
 ## test
 

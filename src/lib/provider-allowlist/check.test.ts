@@ -132,8 +132,8 @@ describe("checkRequirements", () => {
     );
     expect(result.providers).toStrictEqual([]);
     expect(result.errors).toStrictEqual([
-      `no allowed version of ${nullAddr} satisfies the version constraints: >= 3.2.0 (the root module), < 3.2.0 (the test test.tests.a.run.setup); allowed versions: 3.2.3. Add a version to the provider versions file and merge it first, or change the version constraints`,
-      "no allowed version of registry.terraform.io/hashicorp/random satisfies the version constraints: any version (the state); no version is allowed. Add a version to the provider versions file and merge it first, or change the version constraints",
+      `no allowed version of ${nullAddr} satisfies the version constraints: >= 3.2.0 (the root module), < 3.2.0 (the test test.tests.a.run.setup); allowed versions: 3.2.3. Add a version to the provider allowlist file and merge it first, or change the version constraints`,
+      "no allowed version of registry.terraform.io/hashicorp/random satisfies the version constraints: any version (the state); no version is allowed. Add a version to the provider allowlist file and merge it first, or change the version constraints",
     ]);
   });
 
@@ -154,7 +154,7 @@ describe("checkRequirements", () => {
       lock,
     );
     expect(result.errors).toStrictEqual([
-      `${timeAddr} 0.12.1 has no h1: hash in the provider lock file`,
+      `${timeAddr} 0.12.1 has no h1: hash in the provider allowlist lock file`,
     ]);
   });
 });
@@ -187,7 +187,7 @@ describe("checkExistingLock", () => {
         lock,
       ),
     ).toStrictEqual([
-      `.terraform.lock.hcl contains hashes of ${nullAddr} 3.2.3 which aren't in the provider lock file: zh:x`,
+      `.terraform.lock.hcl contains hashes of ${nullAddr} 3.2.3 which aren't in the provider allowlist lock file: zh:x`,
       `.terraform.lock.hcl has no h1: hash of ${nullAddr} 3.2.3`,
     ]);
   });

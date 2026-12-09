@@ -21,9 +21,9 @@ import {
 import type { RunInput } from "./run";
 
 export type ProviderAllowlistInput = {
-  /** Gets the content of the central provider lock file */
+  /** Gets the content of the central provider allowlist lock file */
   getLockFile: () => Promise<string>;
-  /** The name of the central provider lock file, used in messages */
+  /** The name of the central provider allowlist lock file, used in messages */
   lockFileName: string;
 };
 
@@ -99,7 +99,7 @@ const formatErrors = (title: string, errors: string[]): string =>
 
 /**
  * terraform-init for a root module where provider_allowlist is enabled.
- * .terraform.lock.hcl is generated only from the central provider lock file,
+ * .terraform.lock.hcl is generated only from the central provider allowlist lock file,
  * and init runs with -lockfile=readonly.
  */
 export const runWithAllowlist = async (
@@ -149,7 +149,7 @@ export const runWithAllowlist = async (
         newAppOctokit: input.newAppOctokit,
       });
       throw new Error(
-        ".terraform.lock.hcl is updated from the provider lock file",
+        ".terraform.lock.hcl is updated from the provider allowlist lock file",
       );
     }
   } else {

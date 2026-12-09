@@ -35,12 +35,13 @@ export const githubTokenForProviderAllowlist = core.getInput(
 );
 
 // generate-provider-lock
-export const providerVersionsFile =
-  core.getInput("provider_versions_file") || "terraform-provider-versions.yaml";
-export const providerLockFile =
-  core.getInput("provider_lock_file") || "terraform-providers-lock.yaml";
-export const providerLockTerraformCommand =
-  core.getInput("provider_lock_terraform_command") || "terraform";
+export const providerAllowlistFile =
+  core.getInput("provider_allowlist_file") || "tf-provider-allowlist.yaml";
+export const providerAllowlistLockFile =
+  core.getInput("provider_allowlist_lock_file") ||
+  "tf-provider-allowlist-lock.yaml";
+export const providerAllowlistTerraformCommand =
+  core.getInput("provider_allowlist_terraform_command") || "terraform";
 export const csmActionsServerRepository = core.getInput(
   "csm_actions_server_repository",
 );

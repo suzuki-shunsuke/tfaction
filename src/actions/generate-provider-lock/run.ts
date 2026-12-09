@@ -98,7 +98,7 @@ export const run = async (input: RunInput): Promise<void> => {
   }
   if (input.tfCommand !== "terraform" && input.tfCommand !== "tofu") {
     throw new Error(
-      `provider_lock_terraform_command must be terraform or tofu, but got ${input.tfCommand}`,
+      `provider_allowlist_terraform_command must be terraform or tofu, but got ${input.tfCommand}`,
     );
   }
   const versions = parseVersionsFile(

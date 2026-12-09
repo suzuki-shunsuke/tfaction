@@ -81,7 +81,7 @@ const newProviderAllowlistInput = (
     repoOwner: repoOwner || github.context.repo.owner,
     repoName: repoName || github.context.repo.repo,
     ref: lockFile?.ref ?? "",
-    path: lockFile?.path || "terraform-providers-lock.yaml",
+    path: lockFile?.path || "tf-provider-allowlist-lock.yaml",
   };
   return {
     lockFileName: `${location.repoOwner}/${location.repoName}/${location.path}${location.ref ? `@${location.ref}` : ""}`,

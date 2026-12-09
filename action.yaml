@@ -92,23 +92,23 @@ inputs:
   # terraform-init
   github_token_for_provider_allowlist:
     description: |
-      GitHub Access Token to read the provider lock file of provider_allowlist.
-      contents:read on the repository of the provider lock file is required.
+      GitHub Access Token to read the provider allowlist lock file of provider_allowlist.
+      contents:read on the repository of the provider allowlist lock file is required.
       When unset, github_token is used.
     required: false
 
   # generate-provider-lock
-  provider_versions_file:
+  provider_allowlist_file:
     description: |
-      The path to the provider versions file from the git root directory.
-      The default value is terraform-provider-versions.yaml.
+      The path to the provider allowlist file from the git root directory.
+      The default value is tf-provider-allowlist.yaml.
     required: false
-  provider_lock_file:
+  provider_allowlist_lock_file:
     description: |
-      The path to the provider lock file from the git root directory.
-      The default value is terraform-providers-lock.yaml.
+      The path to the provider allowlist lock file from the git root directory.
+      The default value is tf-provider-allowlist-lock.yaml.
     required: false
-  provider_lock_terraform_command:
+  provider_allowlist_terraform_command:
     description: |
       The command to get the hashes of providers. terraform or tofu.
       The default value is terraform.
@@ -116,7 +116,7 @@ inputs:
   csm_actions_server_repository:
     description: |
       The server repository of Securefix Action.
-      If set, the provider lock file is committed via Securefix Action.
+      If set, the provider allowlist lock file is committed via Securefix Action.
     required: false
 
   # generate-config-out

@@ -25,7 +25,7 @@ export const generateJSONSchema = (dir: string) => {
     io: "input", // https://github.com/colinhacks/zod/issues/5360
   });
   fs.writeFileSync(
-    path.join(dir, "terraform-provider-versions.json"),
+    path.join(dir, "tf-provider-allowlist.json"),
     JSON.stringify(versionsFileJSONSchema, null, 2),
   );
 };
