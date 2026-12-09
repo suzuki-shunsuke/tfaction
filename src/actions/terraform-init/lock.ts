@@ -52,10 +52,24 @@ const escapeRegExp = (s: string): string =>
   s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
+ * Returns the addresses of the lock file entries that may correspond to a provider reported by `init`.
+ * When the lock file has an entry for `registry.terraform.io/hashicorp/<type>` but not for
+ * `registry.opentofu.org/hashicorp/<type>`, OpenTofu synthesizes the latter from the former
+ * and reports conflicts with the synthesized address, so the former is also a candidate.
+ */
+const lockAddressCandidates = (provider: string): string[] => {
+  const m = /^registry\.opentofu\.org\/hashicorp\/([^/]+)$/.exec(provider);
+  return m ? [provider, `registry.terraform.io/hashicorp/${m[1]}`] : [provider];
+};
+
+/**
  * Removes the blocks of the given providers from the content of a dependency lock file.
  * Terraform and OpenTofu generate the lock file, so a block starts with
  * `provider "<address>" {` and ends with `}` at column 0.
- * `removed` is the list of providers whose blocks were removed.
+ * For a provider of OpenTofu's registry in the `hashicorp` namespace without its own block,
+ * the block of the same provider in Terraform's registry is removed instead
+ * (see lockAddressCandidates).
+ * `removed` is the list of the given providers whose blocks were removed.
  */
 export const removeProviders = (
   lockContent: string,
@@ -64,14 +78,17 @@ export const removeProviders = (
   let content = lockContent;
   const removed: string[] = [];
   for (const provider of providers) {
-    const block = new RegExp(
-      `^provider "${escapeRegExp(provider)}" \\{\\r?\\n[\\s\\S]*?^\\}[ \\t]*(?:\\r?\\n(?:[ \\t]*\\r?\\n)?|$)`,
-      "m",
-    );
-    const next = content.replace(block, "");
-    if (next !== content) {
-      removed.push(provider);
-      content = next;
+    for (const address of lockAddressCandidates(provider)) {
+      const block = new RegExp(
+        `^provider "${escapeRegExp(address)}" \\{\\r?\\n[\\s\\S]*?^\\}[ \\t]*(?:\\r?\\n(?:[ \\t]*\\r?\\n)?|$)`,
+        "m",
+      );
+      const next = content.replace(block, "");
+      if (next !== content) {
+        removed.push(provider);
+        content = next;
+        break;
+      }
     }
   }
   return { content, removed };

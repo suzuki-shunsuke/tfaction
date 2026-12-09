@@ -153,11 +153,54 @@ provider "registry.terraform.io/hashicorp/random" {
 `);
   });
 
+  it("removes the provider of Terraform's registry for a provider of OpenTofu's registry reported by OpenTofu", () => {
+    const { content, removed } = removeProviders(lockContent, [
+      "registry.opentofu.org/hashicorp/random",
+    ]);
+    expect(removed).toEqual(["registry.opentofu.org/hashicorp/random"]);
+    expect(content).toBe(
+      removeProviders(lockContent, ["registry.terraform.io/hashicorp/random"])
+        .content,
+    );
+  });
+
+  it("prefers the provider of OpenTofu's registry if the lock file has it", () => {
+    const lock = `provider "registry.terraform.io/hashicorp/null" {
+  version = "3.2.1"
+}
+
+provider "registry.opentofu.org/hashicorp/null" {
+  version = "3.2.1"
+}
+`;
+    const { content, removed } = removeProviders(lock, [
+      "registry.opentofu.org/hashicorp/null",
+    ]);
+    expect(removed).toEqual(["registry.opentofu.org/hashicorp/null"]);
+    expect(content).toBe(`provider "registry.terraform.io/hashicorp/null" {
+  version = "3.2.1"
+}
+
+`);
+  });
+
+  it("doesn't map providers outside the hashicorp namespace", () => {
+    const lock = `provider "registry.terraform.io/integrations/github" {
+  version = "6.0.0"
+}
+`;
+    const { content, removed } = removeProviders(lock, [
+      "registry.opentofu.org/integrations/github",
+    ]);
+    expect(removed).toEqual([]);
+    expect(content).toBe(lock);
+  });
+
   it("doesn't treat an address as a prefix or a pattern", () => {
     const { content, removed } = removeProviders(lockContent, [
       "registry.terraform.io/hashicorp/nul",
       "registry.terraform.io/hashicorp/.*",
-      "registry.opentofu.org/hashicorp/null",
+      "example.com/hashicorp/null",
     ]);
     expect(removed).toEqual([]);
     expect(content).toBe(lockContent);

@@ -364,6 +364,45 @@ describe("run", () => {
     );
   });
 
+  it("PR, OpenTofu reports a conflict of a provider locked in Terraform's registry: removes it", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readFileSync).mockReturnValue(lockContent);
+    const gitMod = await import("../../lib/git");
+    vi.mocked(gitMod.hasFileChanged).mockResolvedValue(false);
+    failOnceWithOutput(
+      mockExecutor,
+      `Error: Failed to resolve provider packages
+
+Could not resolve provider hashicorp/null: locked provider
+registry.opentofu.org/hashicorp/null 3.2.1 does not match configured version
+constraint 3.2.2; must use tofu init -upgrade to allow selection of new
+versions
+`,
+    );
+
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+      tfCommand: "tofu",
+    };
+
+    await run(input);
+
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      lockFilePath,
+      lockContentWithoutNull,
+    );
+    expect(mockExecutor.exec).toHaveBeenNthCalledWith(
+      2,
+      "tofu",
+      ["init", "-input=false"],
+      expect.objectContaining({
+        group:
+          "tofu init (after removing locked providers that conflict with constraints)",
+      }),
+    );
+  });
+
   it("PR, a conflicting provider isn't in the lock file: retries init without changing the lock file", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(lockContentWithoutNull);

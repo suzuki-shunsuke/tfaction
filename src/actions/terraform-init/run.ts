@@ -84,9 +84,11 @@ export const run = async (input: RunInput): Promise<void> => {
     // so that only they are updated and the other providers keep their locked versions and hashes.
     // We don't use -upgrade because it updates all providers and
     // hides a checksum mismatch, which may be a sign of a tampered provider package.
-    let initOutput = "";
+    // Keep the chunks as Buffers and decode them at once,
+    // so that a multibyte character split across chunks isn't broken.
+    const initOutputChunks: Buffer[] = [];
     const appendOutput = (data: Buffer) => {
-      initOutput += data.toString();
+      initOutputChunks.push(data);
     };
     const initResult = await input.executor.exec(
       input.tfCommand,
@@ -103,7 +105,10 @@ export const run = async (input: RunInput): Promise<void> => {
       },
     );
     if (initResult !== 0) {
-      const removed = removeConflictingProviders(lockFile, initOutput);
+      const removed = removeConflictingProviders(
+        lockFile,
+        Buffer.concat(initOutputChunks).toString(),
+      );
       if (removed.length > 0) {
         core.info(
           `Removed providers from .terraform.lock.hcl because their locked versions don't satisfy the version constraints: ${removed.join(", ")}`,
