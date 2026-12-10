@@ -6,6 +6,7 @@ import * as scaffoldTfmigrate from "./actions/scaffold-tfmigrate";
 import * as scaffoldWorkingDir from "./actions/scaffold-working-dir";
 import * as setup from "./actions/setup";
 import * as generateConfigOut from "./actions/generate-config-out";
+import * as generateProviderLock from "./actions/generate-provider-lock";
 import * as outputAWSSecretsManager from "./actions/output-aws-secrets-manager";
 import * as getTargetConfig from "./actions/get-target-config";
 import * as pickOutDriftIssues from "./actions/pick-out-drift-issues";
@@ -42,6 +43,7 @@ export const main = async (inputs: Inputs) => {
     ["create-scaffold-pr", createScaffoldPR],
     ["delete-comment", deleteComment],
     ["generate-config-out", generateConfigOut],
+    ["generate-provider-lock", generateProviderLock],
     ["get-or-create-drift-issue", getOrCreateDriftIssue],
     ["get-target-config", getTargetConfig],
     ["hide-comment", hideComment],

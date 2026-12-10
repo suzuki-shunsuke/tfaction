@@ -4,11 +4,19 @@ sidebar_position: 400
 
 # JSON Schema for Configuration Files
 
-Both `tfaction-root.yaml` and `tfaction.yaml` have JSON Schemas.
+`tfaction-root.yaml`, `tfaction.yaml`, and `tf-provider-allowlist.yaml` of [provider_allowlist](provider-allowlist.md) have JSON Schemas.
 By adding the following comment at the top of your configuration file, editors like VSCode will provide validation and autocompletion, helping you avoid configuration mistakes.
 
 ```yaml title="tfaction-root.yaml"
 # yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tfaction-root.json
+```
+
+```yaml title="tfaction.yaml"
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tfaction.json
+```
+
+```yaml title="tf-provider-allowlist.yaml"
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tf-provider-allowlist.json
 ```
 
 The URL includes a ref (branch or tag) for the JSON Schema.
