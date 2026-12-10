@@ -126,7 +126,9 @@ const fullAddress = (address: string): string =>
  * Parses the output of `terraform init -json` and returns the providers required by the configuration.
  * Terraform v1.15 installs the providers required by the configuration before initializing the backend,
  * and logs each of them and the version constraints merged across the root module and child modules.
- * The output doesn't include providers only in test files and the state.
+ * The output doesn't include providers only in the state,
+ * and may miss providers only in provider blocks of test files.
+ * `terraform providers` lists them after the backend is initialized.
  */
 export const parseInitJson = (output: string): ProviderRequirement[] => {
   const requirements: ProviderRequirement[] = [];

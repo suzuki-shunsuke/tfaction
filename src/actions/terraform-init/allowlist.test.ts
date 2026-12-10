@@ -396,6 +396,36 @@ Providers required by state:
       expect(fs.existsSync(lockFile)).toBe(false);
     });
 
+    it("restores the existing lock file if it fails after the fallback", async () => {
+      const existing = expectedLock.replace('"zh:b"', '"zh:x"');
+      fs.writeFileSync(lockFile, existing);
+      const executor = createV115Executor([
+        { exitCode: 1, stdout: "" },
+        { exitCode: 1, stdout: "" },
+      ]);
+      await expect(
+        runWithAllowlist(createInput(executor, true), allowlist),
+      ).rejects.toThrow("failed to list required providers");
+      // the temporary lock file generated from the allowlist is used only by init
+      expect(states[3].lock).toBe(expectedLock);
+      expect(fs.readFileSync(lockFile, "utf8")).toBe(existing);
+    });
+
+    it("restores the existing lock file if the configuration requires a version which isn't allowed", async () => {
+      fs.writeFileSync(lockFile, expectedLock);
+      const executor = createV115Executor(
+        [{ exitCode: 1, stdout: "" }],
+        JSON.stringify({
+          "@message":
+            'Finding matching versions for provider: hashicorp/null, version_constraint: "3.2.2"',
+        }),
+      );
+      await expect(
+        runWithAllowlist(createInput(executor, true), allowlist),
+      ).rejects.toThrow(`no allowed version of ${nullAddr}`);
+      expect(fs.readFileSync(lockFile, "utf8")).toBe(expectedLock);
+    });
+
     it("doesn't retry with tofu", async () => {
       const executor = createV115Executor([{ exitCode: 1, stdout: "" }]);
       await expect(

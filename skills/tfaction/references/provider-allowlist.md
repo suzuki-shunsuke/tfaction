@@ -176,7 +176,7 @@ When it's unset, `github_token` is used.
 In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows in both pull requests and other events (apply, drift detection, and so on):
 
 1. Reads `tf-provider-allowlist-lock.yaml`
-2. Lists the required providers without installing them. It initializes modules and the backend first, so the backend's credentials are required as before. The providers required by the root module, child modules, test files (`*.tftest.hcl`), and the state, and implicitly used providers, are listed. Builtin providers such as `terraform.io/builtin/terraform` are ignored
+2. Lists the required providers without installing them (except with Terraform v1.15, see below). It initializes modules and the backend first, so the backend's credentials are required as before. The providers required by the root module, child modules, test files (`*.tftest.hcl`), and the state, and implicitly used providers, are listed. Builtin providers such as `terraform.io/builtin/terraform` are ignored
    - Terraform v1.15 installs the providers required by the configuration before initializing the backend, so the providers can't be listed without installing them. With Terraform v1.15, `terraform-init` gets the providers required by the configuration from the output of `terraform init -json`, generates `.terraform.lock.hcl` from `tf-provider-allowlist-lock.yaml` temporarily, and runs `init -lockfile=readonly` to install them and initialize the backend. Then it lists the required providers. This init downloads providers only in the state from the registry, but doesn't run them. They are run only if they are allowed, because the following steps check them and init verifies their hashes
 3. Selects a version of each listed provider from the versions in `tf-provider-allowlist-lock.yaml`. The version must satisfy all version constraints in the configuration (the root module, child modules, and test files). Providers without constraints, such as implicitly used providers and providers only in the state, can use any allowed version. If the version in the existing `.terraform.lock.hcl` satisfies them, it is kept. Otherwise the latest one is selected, in the same way as `terraform init`. If no allowed version satisfies the constraints, or the selected version has no `h1:` hash, `terraform-init` fails
 4. In a pull request, generates `.terraform.lock.hcl` with the selected versions and their hashes in `tf-provider-allowlist-lock.yaml`. `constraints` is written in the same way as Terraform. If it differs from the existing file, commits it and fails, so that CI runs again
@@ -196,7 +196,7 @@ terraform {
 
 Adding a newer version to `tf-provider-allowlist.yaml` doesn't change `.terraform.lock.hcl` of root modules whose locked version is still allowed and satisfies the constraints.
 
-`terraform-init` doesn't run `providers lock` or retry `init` for root modules where `provider_allowlist` is enabled.
+`terraform-init` doesn't run `providers lock` or retry `init` with `-upgrade` for root modules where `provider_allowlist` is enabled.
 
 Don't run `terraform providers lock` on your machine. It adds hashes got from the registry to `.terraform.lock.hcl`.
 
