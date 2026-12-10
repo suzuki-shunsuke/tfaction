@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { isBuiltin, normalizeForOpenTofu, parseProviders } from "./providers";
+import {
+  isBuiltin,
+  normalizeForOpenTofu,
+  parseInitJson,
+  parseProviders,
+} from "./providers";
 
 // Output of `terraform providers` and `tofu providers` (Terraform v1.17.3, OpenTofu v1.13.11)
 const readTestdata = (name: string) =>
@@ -175,5 +180,62 @@ describe("normalizeForOpenTofu (references)", () => {
   it("keeps all addresses if the translation is disabled", () => {
     const stateOnly = [requirements[1]];
     expect(normalizeForOpenTofu(stateOnly, true)).toStrictEqual(stateOnly);
+  });
+});
+
+describe("parseInitJson", () => {
+  it("parses the providers required by the configuration (Terraform v1.15.6)", () => {
+    expect(parseInitJson(readTestdata("init-json-tf115.txt"))).toStrictEqual([
+      {
+        provider: "registry.terraform.io/hashicorp/time",
+        constraint: "",
+        source: "configuration",
+      },
+      {
+        provider: "registry.terraform.io/hashicorp/google",
+        constraint: "~> 7.0",
+        source: "configuration",
+      },
+      {
+        provider: "registry.terraform.io/hashicorp/random",
+        constraint: "",
+        source: "configuration",
+      },
+      {
+        provider: "registry.terraform.io/hashicorp/null",
+        constraint: ">= 3.1.0, ~> 3.2",
+        source: "configuration",
+      },
+    ]);
+  });
+
+  it("keeps the hostname of providers in other registries and ignores other lines", () => {
+    expect(
+      parseInitJson(
+        [
+          "not json",
+          "{invalid",
+          JSON.stringify({ "@message": 1 }),
+          JSON.stringify({
+            "@message":
+              'Finding matching versions for provider: example.com/foo/bar, version_constraint: "1.0.0"',
+          }),
+          JSON.stringify({
+            "@message": "example.com/foo/baz: Finding latest version...",
+          }),
+        ].join("\n"),
+      ),
+    ).toStrictEqual([
+      {
+        provider: "example.com/foo/bar",
+        constraint: "1.0.0",
+        source: "configuration",
+      },
+      {
+        provider: "example.com/foo/baz",
+        constraint: "",
+        source: "configuration",
+      },
+    ]);
   });
 });

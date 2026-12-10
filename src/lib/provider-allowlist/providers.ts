@@ -9,6 +9,7 @@ export type ProviderRequirement = {
    * Where the requirement comes from.
    * - "root": the root module itself (required_providers or an implicit provider)
    * - "state": the state
+   * - "configuration": the configuration (the constraints merged across the root module and child modules)
    * - otherwise the path of the node, e.g. "module.foo", "module.foo.module.bar", "test.tests.a.run.setup"
    */
   source: string;
@@ -108,4 +109,57 @@ export const normalizeForOpenTofu = (
         }
       : r,
   );
+};
+
+const findingVersionsPattern =
+  /^Finding matching versions for provider: (\S+), version_constraint: "(.*)"$/;
+const findingLatestPattern = /^(\S+): Finding latest version\.\.\.$/;
+
+/**
+ * Converts a provider address shown by Terraform to the full address.
+ * Terraform omits the hostname of the default registry.
+ */
+const fullAddress = (address: string): string =>
+  address.split("/").length === 2 ? terraformRegistryPrefix + address : address;
+
+/**
+ * Parses the output of `terraform init -json` and returns the providers required by the configuration.
+ * Terraform v1.15 installs the providers required by the configuration before initializing the backend,
+ * and logs each of them and the version constraints merged across the root module and child modules.
+ * The output doesn't include providers only in test files and the state.
+ */
+export const parseInitJson = (output: string): ProviderRequirement[] => {
+  const requirements: ProviderRequirement[] = [];
+  for (const line of output.split(/\r?\n/)) {
+    if (!line.startsWith("{")) {
+      continue;
+    }
+    let message: unknown;
+    try {
+      message = (JSON.parse(line) as { "@message"?: unknown })["@message"];
+    } catch {
+      continue;
+    }
+    if (typeof message !== "string") {
+      continue;
+    }
+    const versions = findingVersionsPattern.exec(message);
+    if (versions) {
+      requirements.push({
+        provider: fullAddress(versions[1]),
+        constraint: versions[2],
+        source: "configuration",
+      });
+      continue;
+    }
+    const latest = findingLatestPattern.exec(message);
+    if (latest) {
+      requirements.push({
+        provider: fullAddress(latest[1]),
+        constraint: "",
+        source: "configuration",
+      });
+    }
+  }
+  return requirements;
 };

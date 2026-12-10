@@ -20,6 +20,8 @@ const describeSource = (source: string): string => {
       return "the root module";
     case "state":
       return "the state";
+    case "configuration":
+      return "the configuration";
     default:
       return source.startsWith("test.") ? `the test ${source}` : source;
   }

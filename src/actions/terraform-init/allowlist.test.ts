@@ -258,6 +258,156 @@ Providers required by state:
     expect(fs.readFileSync(lockFile, "utf8")).not.toContain(nullAddr);
   });
 
+  describe("with Terraform v1.15", () => {
+    const initJsonOutput = [
+      JSON.stringify({
+        "@message":
+          "Initializing provider plugins found in the configuration...",
+      }),
+      JSON.stringify({
+        "@message":
+          'Finding matching versions for provider: hashicorp/null, version_constraint: ">= 3.0.0, 3.2.3"',
+      }),
+    ].join("\n");
+
+    /** The content of .terraform.lock.hcl and plugin_path while each command runs */
+    let states: { args: string[]; lock?: string; pluginPath: boolean }[];
+
+    // `providers` fails until init succeeds without the empty plugin directory
+    const createV115Executor = (
+      providersOutputs: { exitCode: number; stdout: string }[],
+      initJson = initJsonOutput,
+    ) => ({
+      exec: vi.fn((cmd: string, args: string[]) => {
+        calls.push({ cmd, args });
+        return Promise.resolve(0);
+      }),
+      getExecOutput: vi.fn((cmd: string, args: string[]) => {
+        calls.push({ cmd, args });
+        const pluginPath = path.join(workingDir, ".terraform", "plugin_path");
+        states.push({
+          args,
+          lock: fs.existsSync(lockFile)
+            ? fs.readFileSync(lockFile, "utf8")
+            : undefined,
+          pluginPath: fs.existsSync(pluginPath),
+        });
+        if (args[0] === "init") {
+          if (args.some((a) => a.startsWith("-plugin-dir="))) {
+            fs.mkdirSync(path.join(workingDir, ".terraform"), {
+              recursive: true,
+            });
+            fs.writeFileSync(pluginPath, "[]");
+          }
+          return Promise.resolve({
+            exitCode: 1,
+            stdout: args.includes("-json") ? initJson : "",
+            stderr: "",
+          });
+        }
+        const out = providersOutputs.shift() ?? { exitCode: 1, stdout: "" };
+        return Promise.resolve({ ...out, stderr: "" });
+      }),
+    });
+
+    beforeEach(() => {
+      states = [];
+    });
+
+    it("initializes the backend with the allowed providers and lists providers again", async () => {
+      fs.writeFileSync(lockFile, expectedLock);
+      const executor = createV115Executor([
+        { exitCode: 1, stdout: "" },
+        { exitCode: 0, stdout: providersOutput },
+      ]);
+      await runWithAllowlist(createInput(executor, false), allowlist);
+      expect(states.map((s) => s.args)).toStrictEqual([
+        ["init", "-input=false", expect.stringMatching(/^-plugin-dir=/)],
+        ["providers"],
+        [
+          "init",
+          "-input=false",
+          "-json",
+          expect.stringMatching(/^-plugin-dir=/),
+        ],
+        ["init", "-input=false", "-lockfile=readonly"],
+        ["providers"],
+      ]);
+      // init installs only the allowed providers without the empty plugin directory
+      expect(states[3]).toStrictEqual({
+        args: ["init", "-input=false", "-lockfile=readonly"],
+        lock: expectedLock,
+        pluginPath: false,
+      });
+      // providers runs without the lock file
+      expect(states[4].lock).toBeUndefined();
+      // the original lock file is restored
+      expect(fs.readFileSync(lockFile, "utf8")).toBe(expectedLock);
+      expect(
+        fs.existsSync(path.join(workingDir, ".terraform", "plugin_path")),
+      ).toBe(false);
+      expect(calls.at(-1)?.args).toStrictEqual([
+        "init",
+        "-input=false",
+        "-lockfile=readonly",
+      ]);
+    });
+
+    it("removes the temporary lock file if the lock file didn't exist", async () => {
+      const executor = createV115Executor([
+        { exitCode: 1, stdout: "" },
+        { exitCode: 0, stdout: providersOutput },
+      ]);
+      await expect(
+        runWithAllowlist(createInput(executor, true), allowlist),
+      ).rejects.toThrow(".terraform.lock.hcl is updated");
+      expect(states[3].lock).toBe(expectedLock);
+      expect(states[4].lock).toBeUndefined();
+      // the lock file is generated and committed by the pull request flow
+      expect(fs.readFileSync(lockFile, "utf8")).toBe(expectedLock);
+      expect(commit.create).toHaveBeenCalled();
+    });
+
+    it("fails before installing providers if the configuration requires a version which isn't allowed", async () => {
+      const executor = createV115Executor(
+        [{ exitCode: 1, stdout: "" }],
+        JSON.stringify({
+          "@message":
+            'Finding matching versions for provider: hashicorp/null, version_constraint: "3.2.2"',
+        }),
+      );
+      await expect(
+        runWithAllowlist(createInput(executor, true), allowlist),
+      ).rejects.toThrow(
+        `no allowed version of ${nullAddr} satisfies the version constraints: 3.2.2 (the configuration)`,
+      );
+      expect(states.map((s) => s.args[2])).not.toContain("-lockfile=readonly");
+      expect(fs.existsSync(lockFile)).toBe(false);
+    });
+
+    it("fails if providers can't be listed after initializing the backend", async () => {
+      const executor = createV115Executor([
+        { exitCode: 1, stdout: "" },
+        { exitCode: 1, stdout: "" },
+      ]);
+      await expect(
+        runWithAllowlist(createInput(executor, true), allowlist),
+      ).rejects.toThrow("failed to list required providers");
+      expect(fs.existsSync(lockFile)).toBe(false);
+    });
+
+    it("doesn't retry with tofu", async () => {
+      const executor = createV115Executor([{ exitCode: 1, stdout: "" }]);
+      await expect(
+        runWithAllowlist(
+          { ...createInput(executor, true), tfCommand: "tofu" },
+          allowlist,
+        ),
+      ).rejects.toThrow("failed to list required providers");
+      expect(states.map((s) => s.args[0])).toStrictEqual(["init", "providers"]);
+    });
+  });
+
   it("rejects terragrunt", async () => {
     const executor = createExecutor(providersOutput);
     await expect(
