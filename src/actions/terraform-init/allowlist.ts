@@ -53,8 +53,8 @@ const removePluginPath = (workingDir: string): void => {
 };
 
 /**
- * Initializes the backend for `terraform providers` with Terraform v1.15.
- * Terraform v1.15 installs the providers required by the configuration before initializing the backend,
+ * Initializes the backend for `terraform providers` with some versions of Terraform.
+ * Some versions of Terraform, such as v1.15.6, install the providers required by the configuration before initializing the backend,
  * so init with the empty plugin directory doesn't initialize the backend.
  * This gets the providers required by the configuration from the output of `init -json`,
  * generates .terraform.lock.hcl from the provider allowlist lock file,
@@ -117,7 +117,7 @@ const initBackendWithAllowedProviders = async (
  * It initializes modules and the backend with an empty plugin directory,
  * so init fails to install providers, which is expected.
  * The lock file is moved aside during this because `providers` fails if the locked providers aren't installed.
- * If `providers` fails with Terraform, which happens with Terraform v1.15,
+ * If `providers` fails with Terraform, which happens with some versions of Terraform such as v1.15.6,
  * it initializes the backend with the allowed providers and runs `providers` again.
  */
 const listRequirements = async (

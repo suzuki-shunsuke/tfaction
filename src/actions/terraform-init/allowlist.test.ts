@@ -258,7 +258,7 @@ Providers required by state:
     expect(fs.readFileSync(lockFile, "utf8")).not.toContain(nullAddr);
   });
 
-  describe("with Terraform v1.15", () => {
+  describe("with Terraform which installs providers before initializing the backend (e.g. v1.15.6)", () => {
     const initJsonOutput = [
       JSON.stringify({
         "@message":
