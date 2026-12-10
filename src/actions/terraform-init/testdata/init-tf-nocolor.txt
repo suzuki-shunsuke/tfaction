@@ -1,0 +1,18 @@
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing version 3.2.1 of hashicorp/null from the dependency lock file
+- Reusing version 3.5.0 of hashicorp/random from the dependency lock file
+- Installing hashicorp/random v3.5.0...
+- Installed hashicorp/random v3.5.0 (signed by HashiCorp)
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1
+does not match configured version constraint 3.2.2; must use terraform init
+-upgrade to allow selection of new versions
+
+To see which modules are currently depending on hashicorp/null and what
+versions are specified, run the following command:
+    terraform providers

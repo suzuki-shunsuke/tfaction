@@ -1,0 +1,36 @@
+[90m11:16:11.406[m [32mINFO  [m Downloading OpenTofu/Terraform configurations from /home/runner/work/repo/repo/unit into ./.terragrunt-cache/9LSz-_x6LLNIlPspxwojx_8iSy8/o2XdUsyIc-HKkKyCIue_Szm-VUk
+[90m11:16:12.056[m [37mSTDOUT[m [36mterraform: [m[0m[1mInitializing the backend...[0m[0m
+[90m11:16:12.068[m [37mSTDOUT[m [36mterraform: [m[0m[1mInitializing provider plugins...[0m[0m
+[90m11:16:12.068[m [37mSTDOUT[m [36mterraform: [m- Reusing version 3.2.1 of hashicorp/null from the dependency lock file
+[90m11:16:12.068[m [37mSTDOUT[m [36mterraform: [m- Reusing version 3.5.0 of hashicorp/random from the dependency lock file
+[90m11:16:12.204[m [37mSTDOUT[m [36mterraform: [m- Using previously-installed hashicorp/random v3.5.0
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m╷[0m[0m[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to query available provider packages[0m[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0m[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0m[0mCould not retrieve the list of available versions for provider[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0mhashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0mdoes not match configured version constraint 3.2.2; must use terraform init[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0m-upgrade to allow selection of new versions[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0m[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0mTo see which modules are currently depending on hashicorp/null and what[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0mversions are specified, run the following command:[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m│[0m [0m    terraform providers[0m
+[90m11:16:12.204[m [31mSTDERR[m [36mterraform: [m[31m╵[0m[0m[0m
+[90m11:16:12.206[m [32mINFO  [m TIP (debugging-docs): For help troubleshooting errors, visit https://docs.terragrunt.com/troubleshooting/debugging
+[90m11:16:12.206[m [31mERROR [m error occurred:
+
+* Failed to execute "terraform init -input=false" in ./.terragrunt-cache/9LSz-_x6LLNIlPspxwojx_8iSy8/o2XdUsyIc-HKkKyCIue_Szm-VUk
+  [31m╷[0m[0m
+  [31m│[0m [0m[1m[31mError: [0m[0m[1mFailed to query available provider packages[0m
+  [31m│[0m [0m
+  [31m│[0m [0m[0mCould not retrieve the list of available versions for provider
+  [31m│[0m [0mhashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1
+  [31m│[0m [0mdoes not match configured version constraint 3.2.2; must use terraform init
+  [31m│[0m [0m-upgrade to allow selection of new versions
+  [31m│[0m [0m
+  [31m│[0m [0mTo see which modules are currently depending on hashicorp/null and what
+  [31m│[0m [0mversions are specified, run the following command:
+  [31m│[0m [0m    terraform providers
+  [31m╵[0m[0m
+  
+  exit status 1

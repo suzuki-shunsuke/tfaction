@@ -14,9 +14,9 @@
     "@actions/exec": "^3.0.0",
     "@actions/github": "9.1.1",
     "@actions/tool-cache": "^4.0.0",
-    "@aws-sdk/client-kms": "3.1175.0",
-    "@aws-sdk/client-s3": "3.1175.0",
-    "@aws-sdk/client-secrets-manager": "3.1175.0",
+    "@aws-sdk/client-kms": "3.1185.0",
+    "@aws-sdk/client-s3": "3.1185.0",
+    "@aws-sdk/client-secrets-manager": "3.1185.0",
     "@csm-actions/securefix-action": "npm:@jsr/csm-actions__securefix-action@^0.3.0",
     "@csm-actions/update-branch-action": "npm:@jsr/csm-actions__update-branch-action@^0.1.2",
     "@marcbachmann/cel-js": "^8.0.0",
@@ -30,9 +30,9 @@
     "@suzuki-shunsuke/github-app-token": "npm:@jsr/suzuki-shunsuke__github-app-token@^0.2.1",
     "@suzuki-shunsuke/update-pr-branch": "npm:@jsr/suzuki-shunsuke__update-pr-branch@^0.1.0",
     "@types/json-diff": "^1.0.3",
-    "glob": "14.0.6",
+    "glob": "15.0.2",
     "handlebars": "^4.7.8",
-    "js-yaml": "5.5.0",
+    "js-yaml": "5.5.1",
     "json-diff": "^1.0.6",
     "minimatch": "^11.0.0",
     "semver": "^7.7.2",
@@ -42,20 +42,20 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@types/semver": "7.8.0",
     "@types/tmp": "0.2.6",
     "@vercel/ncc": "0.45.0",
-    "@vitest/coverage-v8": "5.1.1",
-    "eslint": "10.15.0",
-    "globals": "17.14.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
     "jiti": "2.7.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0",
-    "vitest": "5.1.1"
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
   },
   "volta": {
-    "node": "24.22.3"
+    "node": "24.24.0"
   }
 }

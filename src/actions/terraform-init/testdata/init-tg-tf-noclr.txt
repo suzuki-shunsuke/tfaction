@@ -1,0 +1,29 @@
+11:19:02.878 INFO   Downloading OpenTofu/Terraform configurations from /home/runner/work/repo/repo/unit into ./.terragrunt-cache/iHPS2cWw_zDnfQ4ISHyQvJ_2TwE/pFYR1eRVD39DxZUI-o90OhhJ8r4
+11:19:03.555 STDOUT terraform: Initializing the backend...
+11:19:03.562 STDOUT terraform: Initializing provider plugins...
+11:19:03.562 STDOUT terraform: - Reusing version 3.2.1 of hashicorp/null from the dependency lock file
+11:19:03.562 STDERR terraform: Error: Failed to query available provider packages
+11:19:03.562 STDERR terraform: Could not retrieve the list of available versions for provider
+11:19:03.562 STDERR terraform: hashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1
+11:19:03.562 STDERR terraform: does not match configured version constraint 3.2.2; must use terraform init
+11:19:03.562 STDERR terraform: -upgrade to allow selection of new versions
+11:19:03.562 STDERR terraform: To see which modules are currently depending on hashicorp/null and what
+11:19:03.562 STDERR terraform: versions are specified, run the following command:
+11:19:03.562 STDERR terraform:     terraform providers
+11:19:03.563 INFO   TIP (debugging-docs): For help troubleshooting errors, visit https://docs.terragrunt.com/troubleshooting/debugging
+11:19:03.563 ERROR  error occurred:
+
+* Failed to execute "terraform init -input=false -no-color" in ./.terragrunt-cache/iHPS2cWw_zDnfQ4ISHyQvJ_2TwE/pFYR1eRVD39DxZUI-o90OhhJ8r4
+  
+  Error: Failed to query available provider packages
+  
+  Could not retrieve the list of available versions for provider
+  hashicorp/null: locked provider registry.terraform.io/hashicorp/null 3.2.1
+  does not match configured version constraint 3.2.2; must use terraform init
+  -upgrade to allow selection of new versions
+  
+  To see which modules are currently depending on hashicorp/null and what
+  versions are specified, run the following command:
+      terraform providers
+  
+  exit status 1
