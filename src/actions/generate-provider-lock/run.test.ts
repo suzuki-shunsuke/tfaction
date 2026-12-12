@@ -79,6 +79,14 @@ describe("run", () => {
     expect(commit.create).not.toHaveBeenCalled();
   });
 
+  it("fails without commit if tfpal outputs no JSON", async () => {
+    const executor = createExecutor(1, "");
+    await expect(run(createInput(executor))).rejects.toThrow(
+      "without the JSON output",
+    );
+    expect(commit.create).not.toHaveBeenCalled();
+  });
+
   it("fails outside pull requests without running tfpal", async () => {
     const executor = createExecutor(0, "");
     await expect(run(createInput(executor, false))).rejects.toThrow(
