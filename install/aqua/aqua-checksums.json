@@ -141,6 +141,42 @@
       "algorithm": "sha256"
     },
     {
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_darwin_amd64.tar.gz",
+      "checksum": "B1D053309BA36DF027273F52499F7ADA342B86691CB2D041295CAF3DD6DCBAA1",
+      "algorithm": "sha256",
+      "verified": ["checksum.cosign"]
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_darwin_arm64.tar.gz",
+      "checksum": "D74FF5896482460133AAEF78C242625EF073EC9FE24F451BDD05DB569A06EF56",
+      "algorithm": "sha256",
+      "verified": ["checksum.cosign"]
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_linux_amd64.tar.gz",
+      "checksum": "ADB67CDE351041A485BFB23CD416CEFDF57B5A0422EC8C6143152241400E7B6B",
+      "algorithm": "sha256",
+      "verified": ["checksum.cosign"]
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_linux_arm64.tar.gz",
+      "checksum": "4A53CAD0B7884EDA32C075C2B595799CF5C9B170B468C327FBD8DFF85DFF4C56",
+      "algorithm": "sha256",
+      "verified": ["checksum.cosign"]
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_windows_amd64.zip",
+      "checksum": "E9056EBC4537ED4578163B8BADD6ED8F63850FF33AFE433D70551BA4A9E5BC5A",
+      "algorithm": "sha256",
+      "verified": ["checksum.cosign"]
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_windows_arm64.zip",
+      "checksum": "19187C4B444DDCD553170DBC4449D2F551F6974D4E415477B32F9844DDE93DCD",
+      "algorithm": "sha256",
+      "verified": ["checksum.cosign"]
+    },
+    {
       "id": "github_release/github.com/terraform-docs/terraform-docs/v0.25.1/terraform-docs-v0.25.1-darwin-amd64.tar.gz",
       "checksum": "A6D20108903921988075DABD5CE85602CCD551A4C8D8C83070289D928829E04E",
       "algorithm": "sha256"
@@ -201,8 +237,8 @@
       "algorithm": "sha256"
     },
     {
-      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.599.0/registry.yaml",
-      "checksum": "60B03E1C70778C1DA33C48F4E2BC73FC8B23AC3BC8CCF33FD2F6EF1411B202DB",
+      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.603.0/registry.yaml",
+      "checksum": "9EBB2E02A3AC8B34C765C7EB839D9C69544B6405A77B6A4769888D99FA403BAF",
       "algorithm": "sha256"
     }
   ]
