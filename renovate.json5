@@ -20,8 +20,23 @@
       datasourceTemplate: "go",
       depNameTemplate: "github.com/hashicorp/terraform-config-inspect",
     },
+    {
+      // The document pins tfpal's JSON Schema URLs to the version of tfpal in install/aqua/imports/tfpal.yaml.
+      customType: "regex",
+      managerFilePatterns: ["/^skills/tfaction/references/.*\\.md$/"],
+      matchStrings: [
+        "suzuki-shunsuke/tfpal/(?:refs/tags|blob)/(?<currentValue>v[^/\\s]+)/json-schema/",
+      ],
+      datasourceTemplate: "github-releases",
+      depNameTemplate: "suzuki-shunsuke/tfpal",
+    },
   ],
   packageRules: [
+    {
+      // Update tfpal and the JSON Schema URLs in the document in one pull request.
+      matchDepNames: ["suzuki-shunsuke/tfpal"],
+      groupName: "tfpal",
+    },
     {
       // typescript-eslint doesn't support TypeScript 7 yet.
       // Its peer dependency is `typescript: ">=4.8.4 <6.1.0"`, so `npm i` fails with ERESOLVE.
