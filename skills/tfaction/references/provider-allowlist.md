@@ -261,7 +261,11 @@ To configure it in one place, enable it in `tfaction-root.yaml` as follows:
 
    - If you use `tf-provider-allowlist-lock.yaml` of another repository, create the pull request in that repository
    - If `tfpal migrate` didn't change `tf-provider-allowlist.yaml`, skip the pull request
-   - `generate-provider-lock` gets the hashes from the registry at this time, so they may differ from the hashes `tfpal migrate` compared in step 1. The last run of `tfpal migrate` below compares them with the existing `.terraform.lock.hcl`: unless `mismatch` is reported, the packages haven't been replaced
+
+   `generate-provider-lock` gets the hashes from the registry at this time, so they may differ from the hashes `tfpal migrate` compared in step 1.
+   After the merge, compare them with the existing `.terraform.lock.hcl` before recreating any of them: run `tfpal migrate` again with `tf-provider-allowlist.yaml` and `tf-provider-allowlist-lock.yaml` of the default branch (the branch of `ref` if you set it).
+   Unless `mismatch` is reported, the packages haven't been replaced. The other issues reported in step 1 are reported again; they're fixed by recreating the lock files below.
+   Recreating a lock file replaces its hashes with the hashes in `tf-provider-allowlist-lock.yaml`, so the hashes can't be compared after that.
 
    Then recreate `.terraform.lock.hcl` of the root modules reported in step 1.
    Enable `provider_allowlist` in `tfaction.yaml` of each of them in a pull request.
