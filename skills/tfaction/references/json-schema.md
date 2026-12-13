@@ -4,7 +4,7 @@ sidebar_position: 400
 
 # JSON Schema for Configuration Files
 
-`tfaction-root.yaml`, `tfaction.yaml`, and `tf-provider-allowlist.yaml` of [provider_allowlist](provider-allowlist.md) have JSON Schemas.
+`tfaction-root.yaml` and `tfaction.yaml` have JSON Schemas.
 By adding the following comment at the top of your configuration file, editors like VSCode will provide validation and autocompletion, helping you avoid configuration mistakes.
 
 ```yaml title="tfaction-root.yaml"
@@ -15,9 +15,7 @@ By adding the following comment at the top of your configuration file, editors l
 # yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tfaction.json
 ```
 
-```yaml title="tf-provider-allowlist.yaml"
-# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tf-provider-allowlist.json
-```
+For `tf-provider-allowlist.yaml` of [provider_allowlist](provider-allowlist.md), use [tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/main/json-schema/tf-provider-allowlist.json).
 
 The URL includes a ref (branch or tag) for the JSON Schema.
 You can pin a specific tfaction version and automate updates using the Renovate Preset [github>suzuki-shunsuke/renovate-config:yaml-language-server](https://github.com/suzuki-shunsuke/renovate-config/blob/main/yaml-language-server.json).

@@ -10,6 +10,8 @@ It applies only to root modules, not to [modules](module.md).
 :::
 
 `provider_allowlist` makes root modules use only the provider versions and hashes in a central provider allowlist lock file.
+tfaction runs [tfpal](https://github.com/suzuki-shunsuke/tfpal) to generate the lock file and to generate and check `.terraform.lock.hcl`, so the files and the checks are the same as tfpal's.
+tfaction pins the version of tfpal and installs it by aqua. It doesn't use tfpal in your `aqua.yaml`, so a pull request can't change the version of tfpal.
 It prevents provider versions whose safety isn't confirmed, such as a newly published malicious version or a package replaced in the registry, from being run in CI by a pull request of a root module.
 
 The flow is:
@@ -33,7 +35,7 @@ The flow is:
 Written by humans.
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tf-provider-allowlist.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfpal/refs/heads/main/json-schema/tf-provider-allowlist.json
 platforms:
   - linux_amd64
   - darwin_arm64
@@ -47,7 +49,7 @@ providers:
       - "6.13.0"
 ```
 
-The [JSON Schema](json-schema.md) is available.
+[tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/main/json-schema/tf-provider-allowlist.json) is available. Unknown fields are errors in both files.
 
 - `provider`: the provider address with the hostname, in lower case. Terraform and OpenTofu resolve `integrations/github` to different addresses (`registry.terraform.io/...` and `registry.opentofu.org/...`) with different hashes, so list the one you use, or both
 - `versions`: single versions like `6.13.0`. Ranges and prerelease versions aren't supported
@@ -121,14 +123,15 @@ Inputs:
 - `provider_allowlist_terraform_command`: `terraform` or `tofu`. The default value is `terraform`. Terraform can get the hashes of `registry.opentofu.org/...` providers too. The command must be available in the git root directory (e.g. installed by aqua)
 - `csm_actions_server_repository`: the server repository of [Securefix Action](csm-actions.md). If set, the commit is created via Securefix Action
 
-The action:
+The action runs `tfpal generate` in the git root directory. It:
 
-- gets the hashes of provider versions that aren't in `tf-provider-allowlist-lock.yaml` with `providers lock -platform=...`. It runs `providers lock` per platform to know which platform each `h1:` hash belongs to
-- keeps the hashes of existing versions as they are. For platforms added to `platforms`, it gets only their `h1:` hashes, and checks that the `zh:` hashes got from the registry include all existing `zh:` hashes. If not, it fails because a package may have been replaced or removed in the registry. New `zh:` hashes are added
-- removes the `h1:` hashes of platforms removed from `platforms`
-- removes versions that aren't in `tf-provider-allowlist.yaml`
+- gets the hashes of provider versions that aren't in `tf-provider-allowlist-lock.yaml` per platform, to know which platform each `h1:` hash belongs to
+- keeps the hashes of existing versions as they are. For platforms added to `platforms`, it gets only their `h1:` hashes, and checks that the `zh:` hashes got from the registry include all existing `zh:` hashes. If not, it fails because a package may have been replaced or removed in the registry
+- removes the `h1:` hashes of platforms removed from `platforms`, and versions that aren't in `tf-provider-allowlist.yaml`
 - commits `tf-provider-allowlist-lock.yaml` and fails if it is changed, so that CI runs again
 - supports only `pull_request` events
+
+See [tfpal generate](https://github.com/suzuki-shunsuke/tfpal#tfpal-generate) for details.
 
 The hashes of existing versions aren't checked again unless a platform is added, so a hand edit of them isn't detected. Protect the file with CODEOWNERS.
 
@@ -173,15 +176,17 @@ When it's unset, `github_token` is used.
 
 ## How terraform-init works
 
-In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows in both pull requests and other events (apply, drift detection, and so on):
+In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows:
 
-1. Reads `tf-provider-allowlist-lock.yaml`
-2. Lists the required providers without installing them (except with some versions of Terraform, see below). It initializes modules and the backend first, so the backend's credentials are required as before. The providers required by the root module, child modules, test files (`*.tftest.hcl`), and the state, and implicitly used providers, are listed. Builtin providers such as `terraform.io/builtin/terraform` are ignored
-   - Some versions of Terraform, such as v1.15.6, install the providers required by the configuration before initializing the backend, so the providers can't be listed without installing them (v1.15.3 and v1.17.3 aren't affected). If `terraform providers` fails with Terraform, `terraform-init` gets the providers required by the configuration from the output of `terraform init -json`, generates `.terraform.lock.hcl` from `tf-provider-allowlist-lock.yaml` temporarily, and runs `init -lockfile=readonly` to install them and initialize the backend. Then it lists the required providers. This init downloads providers only in the state from the registry, but doesn't run them. They are run only if they are allowed, because the following steps check them and init verifies their hashes
-3. Selects a version of each listed provider from the versions in `tf-provider-allowlist-lock.yaml`. The version must satisfy all version constraints in the configuration (the root module, child modules, and test files). Providers without constraints, such as implicitly used providers and providers only in the state, can use any allowed version. If the version in the existing `.terraform.lock.hcl` satisfies them, it is kept. Otherwise the latest one is selected, in the same way as `terraform init`. If no allowed version satisfies the constraints, or the selected version has no `h1:` hash, `terraform-init` fails
-4. In a pull request, generates `.terraform.lock.hcl` with the selected versions and their hashes in `tf-provider-allowlist-lock.yaml`. `constraints` is written in the same way as Terraform. If it differs from the existing file, commits it and fails, so that CI runs again
-5. Outside pull requests, doesn't change `.terraform.lock.hcl` but checks that each provider version in it is allowed and that all of its hashes are in `tf-provider-allowlist-lock.yaml`. An exact match isn't required, so adding platforms doesn't break existing root modules
-6. Runs `init -input=false -lockfile=readonly`
+1. Gets `tf-provider-allowlist-lock.yaml` with the GitHub API and writes it to a temporary file
+2. In a pull request, runs [tfpal lock](https://github.com/suzuki-shunsuke/tfpal#tfpal-lock). It lists the required providers without installing them, selects the allowed versions, and generates `.terraform.lock.hcl`
+   - It initializes modules and the backend to list the providers, so the backend's credentials are required as before. The providers required by the root module, child modules, test files (`*.tftest.hcl`), and the state are listed
+   - The version of each provider must satisfy all version constraints in the configuration, judged in the same way as Terraform. If the version in the existing `.terraform.lock.hcl` satisfies them, it is kept. Otherwise the latest allowed one is selected. If no allowed version satisfies the constraints, `terraform-init` fails
+   - If `.terraform.lock.hcl` is changed, `terraform-init` commits it and fails, so that CI runs again
+3. Outside pull requests (apply, drift detection, and so on), runs [tfpal lock --check](https://github.com/suzuki-shunsuke/tfpal#--check). It doesn't run terraform nor use the backend's credentials. It checks that each provider version in the existing `.terraform.lock.hcl` is allowed and that all of its hashes are in `tf-provider-allowlist-lock.yaml`. An exact match isn't required, so adding platforms doesn't break existing root modules. It fails if `.terraform.lock.hcl` doesn't exist
+   - It doesn't check the version constraints and whether `.terraform.lock.hcl` has all required providers. The following `init -lockfile=readonly` fails then
+4. If tfpal fails, `terraform-init` fails with the errors of tfpal without running `init`
+5. Runs `init -input=false -lockfile=readonly`. If it fails, `terraform-init` posts a comment to the pull request as before
 
 ```tf
 terraform {
