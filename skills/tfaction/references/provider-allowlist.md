@@ -239,7 +239,7 @@ To configure it in one place, enable it in `tfaction-root.yaml` as follows:
    tfpal migrate --platform windows_amd64 --platform linux_amd64 --platform darwin_arm64
    ```
 
-   - Install tfpal with `tfpal migrate` on your machine (see [Install](https://github.com/suzuki-shunsuke/tfpal#install)). It's separate from tfpal that tfaction installs in CI. `tfpal migrate` runs `terraform` to get the hashes from the registry, so `terraform` is also required. For OpenTofu, add `--terraform-command tofu`: otherwise the lock files of OpenTofu, which have the `h1:` hashes of all platforms, are reported as `missing_platform`
+   - Install a version of tfpal that has `tfpal migrate` on your machine (see [Install](https://github.com/suzuki-shunsuke/tfpal#install)). It's separate from tfpal that tfaction installs in CI. `tfpal migrate` runs `terraform` to get the hashes from the registry, so `terraform` is also required. For OpenTofu, add `--terraform-command tofu`: otherwise the lock files of OpenTofu, which have the `h1:` hashes of all platforms, are reported as `missing_platform`
    - Pass the platforms of `providers_lock_opts` to `--platform`. Then the hashes in the existing `.terraform.lock.hcl` are usually in `tf-provider-allowlist-lock.yaml`
    - If you use `tf-provider-allowlist-lock.yaml` of another repository (`provider_allowlist.lock_file`), put `tf-provider-allowlist.yaml` and `tf-provider-allowlist-lock.yaml` of its default branch in the working directory, or pass them by `--allowlist-file` and `--lock-file`. Don't pass `--platform`: `platforms` in the file is used
    - It exits with 1 if issues or errors are reported. `tf-provider-allowlist.yaml` is written in this case too. It exits with 3 if it creates or updates `tf-provider-allowlist.yaml` without issues, and with 0 if nothing is changed or reported
@@ -265,7 +265,7 @@ To configure it in one place, enable it in `tfaction-root.yaml` as follows:
    Then recreate `.terraform.lock.hcl` of the root modules reported in step 1.
    Enable `provider_allowlist` in `tfaction.yaml` of each of them in a pull request.
    Its CI generates `.terraform.lock.hcl` from `tf-provider-allowlist-lock.yaml` and commits it. Merge it.
-   If you use `tf-provider-allowlist-lock.yaml` of another repository, set `provider_allowlist.lock_file` in `tfaction-root.yaml` without `enabled` before it: `terraform-init` reads `lock_file` only from `tfaction-root.yaml` (see [Enable provider_allowlist](#enable-provider_allowlist)).
+   If you use `tf-provider-allowlist-lock.yaml` of another repository, set `provider_allowlist.lock_file` in `tfaction-root.yaml` without `enabled` before it: `terraform-init` reads `lock_file` only from `tfaction-root.yaml`. If the repository is private, pass a token to `github_token_for_provider_allowlist` too (see [Enable provider_allowlist](#enable-provider_allowlist)).
 
    Right before enabling it in step 4 (after asking developers in step 3), run `tfpal migrate` again on the latest default branch of the monorepo with `tf-provider-allowlist.yaml` and `tf-provider-allowlist-lock.yaml` of the default branch: lock files may have been changed by other pull requests since step 1.
    Confirm that `tf-provider-allowlist.yaml` isn't changed and no issues or errors are reported for root modules.
