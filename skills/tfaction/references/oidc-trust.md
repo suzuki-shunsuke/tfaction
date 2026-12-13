@@ -5,10 +5,7 @@ sidebar_position: 1450
 # Restricting OIDC Trust to Trusted Workflows
 
 This page describes a recommended configuration for protecting the IAM Roles, Service Accounts, and secrets used with tfaction.
-It is not required.
-tfaction does not assume it and works with any OIDC configuration.
-Building it takes effort, and many users don't need to go this far.
-Read it if you want to keep credentials away from people who can open pull requests but whom you don't fully trust.
+tfaction doesn't require it and works with any OIDC configuration, but you should build it to keep credentials away from people who can open pull requests but whom you don't fully trust.
 
 ## Why
 

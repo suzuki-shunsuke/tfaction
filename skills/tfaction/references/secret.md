@@ -41,7 +41,7 @@ Pass all secrets to the output-github-secrets action. It outputs only the requir
 ## AWS Secrets Manager
 
 Access to secrets in AWS Secrets Manager is controlled by the IAM Role assumed with OIDC.
-To restrict it to trusted workflows, see [Restricting OIDC Trust to Trusted Workflows](oidc-trust.md) (recommended, not required).
+To restrict it to trusted workflows, see [Restricting OIDC Trust to Trusted Workflows](oidc-trust.md) (recommended).
 
 Define the mapping between secret IDs and environment variable names.
 You can also specify keys within JSON-formatted secrets.
