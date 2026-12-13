@@ -61,7 +61,7 @@ jobs:
 Create a tfcmt configuration file:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfcmt/v4.14.1/json-schema/tfcmt.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfcmt/v4.14.21/json-schema/tfcmt.json
 # https://github.com/suzuki-shunsuke/tfcmt
 plan_patch: true
 ```

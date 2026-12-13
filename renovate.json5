@@ -30,12 +30,27 @@
       datasourceTemplate: "github-releases",
       depNameTemplate: "suzuki-shunsuke/tfpal",
     },
+    {
+      // The document pins tfcmt's JSON Schema URL to the version of tfcmt in install/aqua/imports/tfcmt.yaml.
+      customType: "regex",
+      managerFilePatterns: ["/^skills/tfaction/references/.*\\.md$/"],
+      matchStrings: [
+        "suzuki-shunsuke/tfcmt/(?<currentValue>v[^/\\s]+)/json-schema/",
+      ],
+      datasourceTemplate: "github-releases",
+      depNameTemplate: "suzuki-shunsuke/tfcmt",
+    },
   ],
   packageRules: [
     {
       // Update tfpal and the JSON Schema URLs in the document in one pull request.
       matchDepNames: ["suzuki-shunsuke/tfpal"],
       groupName: "tfpal",
+    },
+    {
+      // Update tfcmt and the JSON Schema URL in the document in one pull request.
+      matchDepNames: ["suzuki-shunsuke/tfcmt"],
+      groupName: "tfcmt",
     },
     {
       // typescript-eslint doesn't support TypeScript 7 yet.
