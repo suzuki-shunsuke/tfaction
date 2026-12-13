@@ -260,7 +260,7 @@ To configure it in one place, enable it in `tfaction-root.yaml` as follows:
 2. Put only `tf-provider-allowlist.yaml` in a pull request, and merge it after `generate-provider-lock` commits `tf-provider-allowlist-lock.yaml`. Don't enable `provider_allowlist` yet: `terraform-init` reads `tf-provider-allowlist-lock.yaml` from the default branch
 
    - If you use `tf-provider-allowlist-lock.yaml` of another repository, create the pull request in that repository
-   - If `tfpal migrate` didn't change `tf-provider-allowlist.yaml`, skip the pull request
+   - If `tfpal migrate` didn't change `tf-provider-allowlist.yaml`, you can skip the pull request only when `generate-provider-lock` has generated `tf-provider-allowlist-lock.yaml` of the default branch from it. Otherwise, create a pull request changing either file, such as a comment in `tf-provider-allowlist.yaml`, so that `generate-provider-lock` runs: `terraform-init` fails if `tf-provider-allowlist-lock.yaml` doesn't exist or lacks versions
 
    `generate-provider-lock` gets the hashes from the registry at this time, so they may differ from the hashes `tfpal migrate` compared in step 1.
    After the merge, compare them with the existing `.terraform.lock.hcl` before recreating any of them: run `tfpal migrate` again with `tf-provider-allowlist.yaml` and `tf-provider-allowlist-lock.yaml` of the default branch (the branch of `ref` if you set it).
