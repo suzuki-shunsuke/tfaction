@@ -7,6 +7,7 @@ import * as aqua from "../../aqua";
 import * as git from "../../lib/git";
 import * as commit from "../../commit";
 import { parseLockConflicts, removeProviders } from "./lock";
+import { runWithAllowlist, type ProviderAllowlistInput } from "./allowlist";
 
 // Check if this is a pull request event
 export const isPullRequestEvent = (eventName: string): boolean => {
@@ -53,10 +54,14 @@ export type RunInput = {
   serverRepository: string;
   newAppOctokit: NewAppOctokit;
   secrets?: Record<string, string>;
+  /** Set if provider_allowlist is enabled. Ignored for modules */
+  providerAllowlist?: ProviderAllowlistInput;
 };
 
 export const run = async (input: RunInput): Promise<void> => {
-  if (!input.isPullRequest) {
+  if (input.providerAllowlist && !input.isModule) {
+    await runWithAllowlist(input, input.providerAllowlist);
+  } else if (!input.isPullRequest) {
     // Non-PR: just run init with comment posting on failure
     await input.executor.exec(input.tfCommand, ["init", "-input=false"], {
       cwd: input.workingDir,

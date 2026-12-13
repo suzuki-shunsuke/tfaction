@@ -119,6 +119,26 @@ const AvailableProvider = z.object({
 });
 export type AvailableProvider = z.infer<typeof AvailableProvider>;
 
+// Allow only provider versions and hashes in the central provider allowlist lock file.
+const ProviderAllowlistEnabled = z.object({
+  enabled: z.boolean().optional(),
+});
+
+const ProviderAllowlist = z.object({
+  enabled: z.boolean().optional(),
+  // The location of the central provider allowlist lock file.
+  // By default, tf-provider-allowlist-lock.yaml in the default branch of the same repository.
+  lock_file: z
+    .object({
+      repo_owner: z.string().optional(),
+      repo_name: z.string().optional(),
+      ref: z.string().optional(),
+      path: z.string().optional(),
+    })
+    .optional(),
+});
+export type ProviderAllowlist = z.infer<typeof ProviderAllowlist>;
+
 // Store the plan file in S3 with access control instead of GitHub Artifacts.
 // The object key becomes `<key_prefix><run id>/<attempt>/<target>/plan.out`.
 const PlanFileS3 = z.object({
@@ -169,6 +189,7 @@ const TargetGroup = z.object({
     .optional(),
   available_providers: AvailableProvider.array().optional(),
   plan_file_s3: PlanFileS3.optional(),
+  provider_allowlist: ProviderAllowlistEnabled.optional(),
 });
 export type TargetGroup = z.infer<typeof TargetGroup>;
 
@@ -196,6 +217,7 @@ export const TargetConfig = z.object({
   terraform_docs: TerraformDocsConfig.optional(),
   conftest: ConftestConfig.optional(),
   plan_file_s3: PlanFileS3.optional(),
+  provider_allowlist: ProviderAllowlistEnabled.optional(),
 });
 export type TargetConfig = z.infer<typeof TargetConfig>;
 
@@ -317,6 +339,7 @@ export const RawConfig = z.object({
   skip_create_pr: z.boolean().default(false),
   labels: TargetLabelRule.array().optional(),
   available_providers: AvailableProvider.array().optional(),
+  provider_allowlist: ProviderAllowlist.optional(),
   target_groups: TargetGroup.array(),
   tflint: TflintConfig.default(tflintDefaults),
   trivy: TrivyConfig.default(trivyDefaults),
