@@ -35,7 +35,7 @@ The flow is:
 Written by humans.
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfpal/refs/tags/v0.0.2/json-schema/tf-provider-allowlist.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfpal/refs/tags/v0.0.3/json-schema/tf-provider-allowlist.json
 platforms:
   - linux_amd64
   - darwin_arm64
@@ -49,7 +49,7 @@ providers:
       - "6.13.0"
 ```
 
-[tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.2/json-schema/tf-provider-allowlist.json) is available. Unknown fields are errors in both files.
+[tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.3/json-schema/tf-provider-allowlist.json) is available. Unknown fields are errors in both files.
 The tag in the schema URL is the version of tfpal this version of tfaction runs.
 When you update tfaction, change the tag to the version in `https://github.com/suzuki-shunsuke/tfaction/blob/<tfaction version>/install/aqua/imports/tfpal.yaml`, where `<tfaction version>` is the tfaction version you update to, so that your editor validates the file with the schema of the tfpal tfaction runs.
 
