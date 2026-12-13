@@ -172,7 +172,7 @@ describe("runWithAllowlist", () => {
       await expect(
         runWithAllowlist(createInput(executor, isPullRequest), allowlist),
       ).rejects.toThrow(
-        "provider_allowlist (owner/repo/tf-provider-allowlist-lock.yaml): tfpal failed with exit code 1:\n- .: not allowed",
+        "provider_allowlist (owner/repo/tf-provider-allowlist-lock.yaml): tfpal failed with exit code 1:\n- not allowed",
       );
       expect(commit.create).not.toHaveBeenCalled();
       expect(calls).toHaveLength(1);

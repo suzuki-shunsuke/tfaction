@@ -87,7 +87,10 @@ export const formatErrors = (r: ExecResult): string => {
   const errors = [
     ...(r.result.errors ?? []),
     ...(r.result.directories ?? []).flatMap((d) =>
-      (d.errors ?? []).map((e) => (d.dir ? `${d.dir}: ${e}` : e)),
+      // terraform-init runs tfpal in the root module, where dir is "."
+      (d.errors ?? []).map((e) =>
+        d.dir && d.dir !== "." ? `${d.dir}: ${e}` : e,
+      ),
     ),
   ];
   if (errors.length === 0) {

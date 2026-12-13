@@ -92,6 +92,14 @@ describe("formatErrors", () => {
       }),
     ).toBe("tfpal failed with exit code 1:\n- a\n- foo: b");
   });
+  it("doesn't prefix the errors of the current directory", () => {
+    expect(
+      tfpal.formatErrors({
+        exitCode: 1,
+        result: { errors: [], directories: [{ dir: ".", errors: ["b"] }] },
+      }),
+    ).toBe("tfpal failed with exit code 1:\n- b");
+  });
   it("tells to see the log without JSON", () => {
     expect(tfpal.formatErrors({ exitCode: 2, result: undefined })).toBe(
       "tfpal failed with exit code 2 without the JSON output. See the log of tfpal",
