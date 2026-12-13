@@ -60,3 +60,5 @@ You can assume an IAM Role from GitHub Actions using OIDC.
 This is not directly related to tfaction, so we will not cover it in detail here.
 
 https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+
+To restrict IAM Roles to trusted workflows, see [Restricting OIDC Trust to Trusted Workflows](oidc-trust.md) (recommended, not required).

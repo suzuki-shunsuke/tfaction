@@ -37,3 +37,5 @@ You can assume a Service Account from GitHub Actions using OIDC.
 This is not directly related to tfaction, so the details are omitted here.
 
 https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-google-cloud-platform
+
+To restrict Service Accounts to trusted workflows, see [Restricting OIDC Trust to Trusted Workflows](oidc-trust.md) (recommended, not required).

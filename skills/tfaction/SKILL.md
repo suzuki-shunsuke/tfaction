@@ -46,6 +46,7 @@ Don't read every reference file. Read only the one that matches the task.
 - [JSON Schema for Configuration Files](references/json-schema.md) — to get editor validation and completion for `tfaction.yaml` and `tfaction-root.yaml`.
 - [AWS Configuration](references/aws.md) — to use the AWS provider or the S3 backend, and to set up the IAM role to assume.
 - [Configuration for Google Cloud](references/google-cloud.md) — to use the Google Cloud provider or the GCS backend, and to set up Workload Identity.
+- [Restricting OIDC Trust to Trusted Workflows](references/oidc-trust.md) — to keep IAM Roles, Service Accounts, and secrets away from pull request authors by restricting OIDC trust with `job_workflow_ref` (recommended, not required), and to see what that does and doesn't protect.
 - [Handling Secrets](references/secret.md) — to pass secrets to `terraform init`, `plan`, and `apply` from GitHub Secrets or AWS Secrets Manager without exposing them to later workflow steps.
 - [Configuring Target (Aliases)](references/target.md) — to shorten the root module paths that appear in pull request comments and labels, especially when a label hits the 50-character limit.
 - [Configuring Terraform Command Options](references/terraform-options.md) — to pass extra options to terraform commands via `TF_CLI_ARGS` and `TF_CLI_ARGS_name`.
