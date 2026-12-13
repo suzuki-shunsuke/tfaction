@@ -51,7 +51,7 @@ providers:
 
 [tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.2/json-schema/tf-provider-allowlist.json) is available. Unknown fields are errors in both files.
 The tag in the schema URL is the version of tfpal this version of tfaction runs.
-When you update tfaction, change the tag to the version in [install/aqua/imports/tfpal.yaml](https://github.com/suzuki-shunsuke/tfaction/blob/main/install/aqua/imports/tfpal.yaml) of the new tfaction version, so that your editor validates the file with the schema of the tfpal tfaction runs.
+When you update tfaction, change the tag to the version in `https://github.com/suzuki-shunsuke/tfaction/blob/<tfaction version>/install/aqua/imports/tfpal.yaml`, where `<tfaction version>` is the tfaction version you update to, so that your editor validates the file with the schema of the tfpal tfaction runs.
 
 - `provider`: the provider address with the hostname, in lower case. Terraform and OpenTofu resolve `integrations/github` to different addresses (`registry.terraform.io/...` and `registry.opentofu.org/...`) with different hashes, so list the one you use, or both
 - `versions`: single versions like `6.13.0`. Ranges and prerelease versions aren't supported
