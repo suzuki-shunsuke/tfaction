@@ -168,26 +168,18 @@ See [Workload Identity Federation with deployment pipelines](https://cloud.googl
 
 ## What this protects and what it doesn't
 
-- Protected now: apply credentials and secrets that aren't passed to plan workflows.
+- Protected: apply credentials and secrets that aren't passed to plan workflows.
   A pull request author can't get them directly by rewriting workflows, and other workflows on the default branch can't get them directly either (only by calling the trusted workflow).
-  Applying a forged plan file with apply credentials depends on the review requirement described in [Plan files](#plan-files).
-- Never protected: the permissions of the plan role.
+  This also relies on [reviews](#reviews) before merging.
+- Not protected: the permissions of the plan role.
   A plan job evaluates the pull request's Terraform configuration with the plan credentials, so the author of a pull request can use the plan role's permissions through ordinary providers and data sources.
   For example, if the plan role has `s3:GetObject` on the bucket of [plan files](plan-file-s3.md), a pull request can add a data source reading other pull requests' plan files.
   This doesn't change with this configuration.
-  Keep the permissions of the plan role minimal.
-- Not protected yet: there are still ways to run arbitrary code in a plan job through files changed in a pull request.
-  For example, tfaction reads its configuration (`tfaction.yaml` and so on) from the pull request, so a pull request can disable the [provider allowlist](provider-allowlist.md).
-  A pull request's `aqua.yaml` and tflint plugins can also be used.
-  There is currently no way to prevent a pull request from changing tfaction's configuration, and no countermeasure against the others.
-  These work in plan jobs, which run before review, and reach the roles and secrets used in plan jobs (the plan role, the role of a CSM Actions client, and so on) and the OIDC token of the plan workflow.
-  Closing these paths is a goal for the future.
+- Treat everything available in plan jobs, which run before review, as possibly usable by the author of a pull request: the plan role, other roles and secrets used in plan jobs (such as the role of a CSM Actions client), and the OIDC token of the plan workflow.
+  Keep them minimal.
 
-## Plan files
+## Reviews
 
-apply takes the plan file (or, when [plan files are stored in S3](plan-file-s3.md), the metadata file with the location and hash of the plan file) from the artifacts of the latest run of the plan workflow for the pull request's head commit, by the artifact's name.
-If someone can run arbitrary code through files changed in a pull request (the workflow, tfaction's configuration, or the paths above), they can upload a forged plan file, even in a run of the unmodified trusted plan workflow, by replacing it before the upload.
-
-Whatever the path, the change stays in the pull request's head commit.
-So require reviews on the base branch with a branch ruleset, and enable "Dismiss stale pull request approvals when new commits are pushed", so that reviewers notice the change before merging.
-Don't rely on tfaction [dismissing approvals after plan](dismiss-approval-before-plan.md): it is done by the plan action, which doesn't run when the workflow is rewritten.
+Require reviews on the base branch with a branch ruleset, and enable "Dismiss stale pull request approvals when new commits are pushed".
+Review all changes in a pull request before merging, including workflows and tfaction's configuration, not only the Terraform configuration and the plan result.
+Enable the ruleset setting even though tfaction [dismisses approvals after plan](dismiss-approval-before-plan.md).
