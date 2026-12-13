@@ -160,7 +160,8 @@ assertion.job_workflow_ref == 'my-org/my-repo/.github/workflows/wc-apply.yaml@re
 
 If plan and apply providers share a pool, every provider in the pool, including ones used for other purposes, must reject the apply workflow except the apply provider, which accepts it only from this repository's default branch.
 Otherwise a token of the apply workflow called from a pull request can pass through a provider that doesn't check `ref` and match the apply Service Account's binding.
-Also restrict the repository (`assertion.repository_id`) in every provider of the pool that may accept the plan workflow.
+
+Whether or not you separate the pools, also restrict the repository (`assertion.repository_id`) in every provider that may accept the plan workflow, including the providers of the pool for plan.
 The plan Service Account's binding checks only `job_workflow_ref`, so without it a token of the plan workflow called from another repository could impersonate the plan Service Account.
 
 See [Workload Identity Federation with deployment pipelines](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
@@ -168,7 +169,7 @@ See [Workload Identity Federation with deployment pipelines](https://cloud.googl
 ## What this protects and what it doesn't
 
 - Protected now: apply credentials and secrets that aren't passed to plan workflows.
-  A pull request author can't get them directly by rewriting workflows, and other workflows on the default branch can't use them.
+  A pull request author can't get them directly by rewriting workflows, and other workflows on the default branch can't get them directly either (only by calling the trusted workflow).
   Applying a forged plan file with apply credentials depends on the review requirement described in [Plan files](#plan-files).
 - Never protected: the permissions of the plan role.
   A plan job evaluates the pull request's Terraform configuration with the plan credentials, so the author of a pull request can use the plan role's permissions through ordinary providers and data sources.

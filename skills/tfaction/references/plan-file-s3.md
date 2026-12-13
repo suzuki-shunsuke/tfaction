@@ -76,9 +76,11 @@ Preventing secrets from leaking through plan files is achieved by your IAM confi
 - Grant `s3:GetObject` only to the `apply` IAM Role.
 - Grant the `plan` IAM Role `s3:PutObject` only. Do not grant it `s3:GetObject`.
 
-The plan job evaluates the Terraform configuration changed in the pull request with the `plan` IAM Role, so the author of a pull request can use the `plan` IAM Role's permissions, for example by adding a data source that reads objects from the bucket.
+With the IAM configuration above, the plan file can be read only in the trusted apply context, not from pull requests.
+
+The `plan` IAM Role must not get `s3:GetObject` because the plan job evaluates the Terraform configuration changed in the pull request with the `plan` IAM Role, so the author of a pull request can use the `plan` IAM Role's permissions.
+For example, if the `plan` IAM Role had `s3:GetObject`, a pull request could add a data source that reads other pull requests' plan files.
 This holds however you restrict the role's OIDC trust.
-This way the plan file can be read only in the trusted apply context, not from pull requests.
 
 If `plan` and `apply` use roles in different AWS accounts, the bucket policy must allow PutObject from the plan account and GetObject from the apply account.
 The S3 client region is resolved from the existing AWS authentication (`AWS_REGION`, etc.).
