@@ -141,40 +141,34 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_darwin_amd64.tar.gz",
-      "checksum": "B1D053309BA36DF027273F52499F7ADA342B86691CB2D041295CAF3DD6DCBAA1",
-      "algorithm": "sha256",
-      "verified": ["checksum.cosign"]
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.3/tfpal_darwin_amd64.tar.gz",
+      "checksum": "6CADD1A1EF959205F223AA07CF51448D735AF9133AD0589A8E9147FE69737319",
+      "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_darwin_arm64.tar.gz",
-      "checksum": "D74FF5896482460133AAEF78C242625EF073EC9FE24F451BDD05DB569A06EF56",
-      "algorithm": "sha256",
-      "verified": ["checksum.cosign"]
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.3/tfpal_darwin_arm64.tar.gz",
+      "checksum": "ED0F874B59466DAA0224FC9B2F9F45237D18F971B22273EDA5F74C60F2B06E6F",
+      "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_linux_amd64.tar.gz",
-      "checksum": "ADB67CDE351041A485BFB23CD416CEFDF57B5A0422EC8C6143152241400E7B6B",
-      "algorithm": "sha256",
-      "verified": ["checksum.cosign"]
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.3/tfpal_linux_amd64.tar.gz",
+      "checksum": "F1ECD041E97378828F1A3CABB5F18BFFBD39A884C0B65296C8C510521521D50A",
+      "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_linux_arm64.tar.gz",
-      "checksum": "4A53CAD0B7884EDA32C075C2B595799CF5C9B170B468C327FBD8DFF85DFF4C56",
-      "algorithm": "sha256",
-      "verified": ["checksum.cosign"]
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.3/tfpal_linux_arm64.tar.gz",
+      "checksum": "6ED0799DDFEBDDF4DC121B3A3AB752258C4B5E62B323D03CBC0087160EAF7CC2",
+      "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_windows_amd64.zip",
-      "checksum": "E9056EBC4537ED4578163B8BADD6ED8F63850FF33AFE433D70551BA4A9E5BC5A",
-      "algorithm": "sha256",
-      "verified": ["checksum.cosign"]
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.3/tfpal_windows_amd64.zip",
+      "checksum": "F6CE72CF72EF08151A9B72C41C98810345C79E62232C4CE8C1583D4CFC2F1506",
+      "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.2/tfpal_windows_arm64.zip",
-      "checksum": "19187C4B444DDCD553170DBC4449D2F551F6974D4E415477B32F9844DDE93DCD",
-      "algorithm": "sha256",
-      "verified": ["checksum.cosign"]
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.3/tfpal_windows_arm64.zip",
+      "checksum": "5458DFFC2C2DB2C2127932F3154E250127DC6CEF0D2B8F2707D91385B68E1096",
+      "algorithm": "sha256"
     },
     {
       "id": "github_release/github.com/terraform-docs/terraform-docs/v0.25.1/terraform-docs-v0.25.1-darwin-amd64.tar.gz",
