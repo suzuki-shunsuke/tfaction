@@ -1,0 +1,208 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import { runWithAllowlist } from "./allowlist";
+import type { RunInput } from "./run";
+import * as commit from "../../commit";
+import * as tfpal from "../../lib/tfpal";
+import type * as aqua from "../../aqua";
+
+vi.mock("@actions/core", () => ({
+  startGroup: vi.fn(),
+  endGroup: vi.fn(),
+  info: vi.fn(),
+}));
+
+vi.mock("../../commit", () => ({
+  create: vi.fn(),
+}));
+
+const lockFileContent = "platforms: []\nproviders: []\n";
+
+type Call = { cmd: string; args: string[]; options: unknown };
+
+let gitRootDir: string;
+let workingDir: string;
+let calls: Call[];
+/** The content of the lock YAML passed to tfpal */
+let passedLockFile: string | undefined;
+/** The path of the lock YAML passed to tfpal */
+let passedLockPath: string | undefined;
+
+const createExecutor = (exitCode: number, stdout: string) => ({
+  exec: vi.fn((cmd: string, args: string[], options: unknown) => {
+    calls.push({ cmd, args, options });
+    return Promise.resolve(0);
+  }),
+  getExecOutput: vi.fn((cmd: string, args: string[], options: unknown) => {
+    calls.push({ cmd, args, options });
+    // tfpal args: ... <lock YAML> --output json
+    passedLockPath = args[args.length - 3];
+    passedLockFile = fs.readFileSync(passedLockPath, "utf8");
+    return Promise.resolve({ exitCode, stdout, stderr: "" });
+  }),
+});
+
+const createInput = (
+  executor: ReturnType<typeof createExecutor>,
+  isPullRequest: boolean,
+  tfCommand = "terraform",
+): RunInput => ({
+  isPullRequest,
+  workingDir,
+  tfCommand,
+  providersLockOpts: "",
+  githubToken: "token",
+  workspace: gitRootDir,
+  gitRootDir,
+  terragruntRunAvailable: false,
+  executor: executor as unknown as aqua.Executor,
+  serverRepository: "",
+  newAppOctokit: () => ({}) as never,
+  secrets: { SECRET: "s" },
+});
+
+const allowlist = {
+  getLockFile: () => Promise.resolve(lockFileContent),
+  lockFileName: "owner/repo/tf-provider-allowlist-lock.yaml",
+};
+
+const ok = JSON.stringify({
+  errors: [],
+  directories: [{ dir: ".", updated: false, errors: [] }],
+});
+const updated = JSON.stringify({
+  errors: [],
+  directories: [{ dir: ".", updated: true, errors: [] }],
+});
+const failed = JSON.stringify({
+  errors: [],
+  directories: [{ dir: ".", updated: false, errors: ["not allowed"] }],
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  gitRootDir = fs.mkdtempSync(path.join(os.tmpdir(), "tfaction-test-"));
+  workingDir = path.join(gitRootDir, "foo");
+  fs.mkdirSync(workingDir);
+  calls = [];
+  passedLockFile = undefined;
+  passedLockPath = undefined;
+});
+
+afterEach(() => {
+  fs.rmSync(gitRootDir, { recursive: true, force: true });
+});
+
+describe("runWithAllowlist", () => {
+  it("runs tfpal lock and init -lockfile=readonly in pull requests", async () => {
+    const executor = createExecutor(0, ok);
+    await runWithAllowlist(createInput(executor, true, "tofu"), allowlist);
+    expect(calls).toHaveLength(2);
+    expect(calls[0].cmd).toBe("aqua");
+    expect(calls[0].args).toStrictEqual(
+      tfpal.buildArgs(["lock", "--terraform-command", "tofu", passedLockPath!]),
+    );
+    expect(calls[0].options).toMatchObject({
+      cwd: workingDir,
+      ignoreReturnCode: true,
+      secretEnvs: { SECRET: "s" },
+    });
+    expect(passedLockFile).toBe(lockFileContent);
+    // the temporary lock YAML is removed
+    expect(fs.existsSync(passedLockPath!)).toBe(false);
+    expect(calls[1].cmd).toBe("tofu");
+    expect(calls[1].args).toStrictEqual([
+      "init",
+      "-input=false",
+      "-lockfile=readonly",
+    ]);
+    expect(calls[1].options).toMatchObject({
+      cwd: workingDir,
+      secretEnvs: { SECRET: "s" },
+      comment: { token: "token" },
+    });
+    expect(commit.create).not.toHaveBeenCalled();
+  });
+
+  it("runs tfpal lock --check outside pull requests", async () => {
+    const executor = createExecutor(0, ok);
+    await runWithAllowlist(createInput(executor, false), allowlist);
+    expect(calls[0].args).toStrictEqual(
+      tfpal.buildArgs(["lock", "--check", passedLockPath!]),
+    );
+    expect(calls[1].args).toStrictEqual([
+      "init",
+      "-input=false",
+      "-lockfile=readonly",
+    ]);
+  });
+
+  it("commits .terraform.lock.hcl and fails if tfpal updates it in pull requests", async () => {
+    const executor = createExecutor(3, updated);
+    await expect(
+      runWithAllowlist(createInput(executor, true), allowlist),
+    ).rejects.toThrow(
+      ".terraform.lock.hcl is updated from the provider allowlist lock file",
+    );
+    expect(commit.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        commitMessage: "chore: update .terraform.lock.hcl",
+        files: new Set([path.join("foo", ".terraform.lock.hcl")]),
+      }),
+    );
+    // init isn't run
+    expect(calls).toHaveLength(1);
+  });
+
+  it("fails without commit and init if tfpal exits with 3 outside pull requests", async () => {
+    const executor = createExecutor(3, updated);
+    await expect(
+      runWithAllowlist(createInput(executor, false), allowlist),
+    ).rejects.toThrow("tfpal failed with exit code 3");
+    expect(commit.create).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    "fails with the errors of tfpal without init (pull request: %s)",
+    async (isPullRequest) => {
+      const executor = createExecutor(1, failed);
+      await expect(
+        runWithAllowlist(createInput(executor, isPullRequest), allowlist),
+      ).rejects.toThrow(
+        "provider_allowlist (owner/repo/tf-provider-allowlist-lock.yaml): tfpal failed with exit code 1:\n- not allowed",
+      );
+      expect(commit.create).not.toHaveBeenCalled();
+      expect(calls).toHaveLength(1);
+    },
+  );
+
+  it("fails without init if tfpal outputs no JSON", async () => {
+    const executor = createExecutor(1, "");
+    await expect(
+      runWithAllowlist(createInput(executor, true), allowlist),
+    ).rejects.toThrow("without the JSON output");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("fails with terragrunt without running anything", async () => {
+    const executor = createExecutor(0, ok);
+    await expect(
+      runWithAllowlist(createInput(executor, true, "terragrunt"), allowlist),
+    ).rejects.toThrow("provider_allowlist supports only terraform and tofu");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("fails if the lock YAML can't be got", async () => {
+    const executor = createExecutor(0, ok);
+    await expect(
+      runWithAllowlist(createInput(executor, true), {
+        ...allowlist,
+        getLockFile: () => Promise.reject(new Error("not found")),
+      }),
+    ).rejects.toThrow("not found");
+    expect(calls).toHaveLength(0);
+  });
+});

@@ -46,6 +46,7 @@ Don't read every reference file. Read only the one that matches the task.
 - [JSON Schema for Configuration Files](references/json-schema.md) — to get editor validation and completion for `tfaction.yaml` and `tfaction-root.yaml`.
 - [AWS Configuration](references/aws.md) — to use the AWS provider or the S3 backend, and to set up the IAM role to assume.
 - [Configuration for Google Cloud](references/google-cloud.md) — to use the Google Cloud provider or the GCS backend, and to set up Workload Identity.
+- [Restricting OIDC Trust to Trusted Workflows](references/oidc-trust.md) — to keep IAM Roles, Service Accounts, and secrets away from pull request authors by restricting OIDC trust with `job_workflow_ref` (recommended), and to see what that does and doesn't protect.
 - [Handling Secrets](references/secret.md) — to pass secrets to `terraform init`, `plan`, and `apply` from GitHub Secrets or AWS Secrets Manager without exposing them to later workflow steps.
 - [Configuring Target (Aliases)](references/target.md) — to shorten the root module paths that appear in pull request comments and labels, especially when a label hits the 50-character limit.
 - [Configuring Terraform Command Options](references/terraform-options.md) — to pass extra options to terraform commands via `TF_CLI_ARGS` and `TF_CLI_ARGS_name`.
@@ -57,6 +58,7 @@ Don't read every reference file. Read only the one that matches the task.
 - [Linting and Formatting](references/lint.md) — to configure what the `test` action runs: `terraform fmt`, `terraform validate`, tflint, and other linters.
 - [Safe Apply Using Plan Files](references/plan-file.md) — to understand how the plan produced on a pull request is carried over to apply, and why a failed apply cannot simply be rerun.
 - [Store Plan Files in S3](references/plan-file-s3.md) — to store plan files in S3 instead of GitHub Artifacts (AWS and the `terraform` job type only).
+- [Allow Only Reviewed Provider Versions](references/provider-allowlist.md) — to make root modules use only the provider versions and hashes in a central provider allowlist lock file (`provider_allowlist`, opt-in), and to generate that lock file with the `generate-provider-lock` action.
 - [Follow-up PR](references/follow-up-pr.md) — to recover from a failed `terraform apply` by having tfaction create the follow-up pull request.
 - [Automatic PR Branch Updates](references/update-pr-branch.md) — to re-run plan on pull requests touching a root module after it is applied, and to keep pull request branches up to date with the base branch.
 - [Drift Detection](references/drift-detection.md) — to detect divergence between code and real infrastructure and track it as a GitHub Issue per root module. Off by default, enabled per root module.
