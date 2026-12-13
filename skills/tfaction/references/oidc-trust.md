@@ -64,7 +64,7 @@ Someone who can push a branch can rewrite the caller workflow on the branch and 
 
 AWS supports `job_workflow_ref`, `ref`, and `repository_id` as condition keys directly.
 See [the condition keys for GitHub](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html).
-IAM requires a condition on `sub` whose value isn't only a wildcard.
+IAM [requires a condition on `sub`](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html) whose value isn't only a wildcard.
 
 The trust policy of a plan role:
 
@@ -91,7 +91,8 @@ The trust policy of a plan role:
 }
 ```
 
-This `sub` allows pull requests and the default branch, both of which run plans.
+This `sub` allows every ref and event of the repository, including pull requests and the default branch, both of which run plans.
+`job_workflow_ref` restricts which workflows can use the role.
 
 The trust policy of an apply role:
 
