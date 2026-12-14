@@ -30,6 +30,10 @@ vi.mock("../../commit", () => ({
   create: vi.fn(),
 }));
 
+vi.mock("./allowlist", () => ({
+  runWithAllowlist: vi.fn(),
+}));
+
 const createMockExecutor = () => ({
   exec: vi.fn().mockResolvedValue(0),
   getExecOutput: vi.fn().mockResolvedValue({
@@ -514,6 +518,58 @@ versions
       expect.objectContaining({
         group: "terragrunt run -- providers",
       }),
+    );
+  });
+
+  it.each([true, false])(
+    "provider_allowlist with terragrunt (run available: %s): runs providers with --no-auto-init",
+    async (terragruntRunAvailable) => {
+      const allowlistMod = await import("./allowlist");
+      const input = {
+        ...createBaseInput(mockExecutor),
+        isPullRequest: true,
+        tfCommand: "terragrunt",
+        terragruntRunAvailable,
+        providerAllowlist: {
+          getLockFile: () => Promise.resolve(""),
+          lockFileName: "lock.yaml",
+        },
+      };
+
+      await run(input);
+
+      expect(allowlistMod.runWithAllowlist).toHaveBeenCalledWith(
+        input,
+        input.providerAllowlist,
+      );
+      expect(mockExecutor.exec).toHaveBeenCalledTimes(1);
+      expect(mockExecutor.exec).toHaveBeenCalledWith(
+        "terragrunt",
+        ["run", "--no-auto-init", "--", "providers"],
+        expect.objectContaining({
+          group: "terragrunt run --no-auto-init -- providers",
+        }),
+      );
+    },
+  );
+
+  it("provider_allowlist with terraform: runs providers", async () => {
+    const input = {
+      ...createBaseInput(mockExecutor),
+      isPullRequest: true,
+      providerAllowlist: {
+        getLockFile: () => Promise.resolve(""),
+        lockFileName: "lock.yaml",
+      },
+    };
+
+    await run(input);
+
+    expect(mockExecutor.exec).toHaveBeenCalledTimes(1);
+    expect(mockExecutor.exec).toHaveBeenCalledWith(
+      "terraform",
+      ["providers"],
+      expect.objectContaining({ group: "terraform providers" }),
     );
   });
 

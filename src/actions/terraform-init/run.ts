@@ -200,6 +200,22 @@ export const run = async (input: RunInput): Promise<void> => {
     }
   }
 
+  if (
+    input.providerAllowlist &&
+    !input.isModule &&
+    input.tfCommand === "terragrunt"
+  ) {
+    // Don't let Terragrunt run init without -lockfile=readonly.
+    await input.executor.exec(
+      input.tfCommand,
+      ["run", "--no-auto-init", "--", "providers"],
+      {
+        cwd: input.workingDir,
+        group: `${input.tfCommand} run --no-auto-init -- providers`,
+      },
+    );
+    return;
+  }
   await input.executor.exec(
     input.tfCommand,
     input.terragruntRunAvailable ? ["run", "--", "providers"] : ["providers"],

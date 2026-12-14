@@ -5,7 +5,7 @@ sidebar_position: 3560
 # Allow Only Reviewed Provider Versions
 
 :::info
-This feature is opt-in. It supports Terraform and OpenTofu, but not Terragrunt.
+This feature is opt-in. It supports Terraform, OpenTofu, and Terragrunt v0.73.0 or later (see [Terragrunt](#terragrunt)).
 It applies only to root modules, not to [modules](module.md).
 :::
 
@@ -206,6 +206,19 @@ Adding a newer version to `tf-provider-allowlist.yaml` doesn't change `.terrafor
 `terraform-init` doesn't run `providers lock` or retry `init` with `-upgrade` for root modules where `provider_allowlist` is enabled.
 
 Don't run `terraform providers lock` on your machine. It adds hashes got from the registry to `.terraform.lock.hcl`.
+
+## Terragrunt
+
+If `terraform_command` is `terragrunt`, tfpal runs `init` and `providers` through `terragrunt run` with a temporary download directory, and `terraform-init` runs `terragrunt run -- init -input=false -lockfile=readonly`. Terragrunt v0.73.0 or later is required, and v0.74.0 to v0.77.21 require `TG_EXPERIMENT=cli-redesign`. See [Terragrunt of tfpal](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.6/docs/terragrunt.md) for details.
+
+- tfpal detects whether Terragrunt runs Terraform or OpenTofu in each root module by `terragrunt run -- version`, and generates `.terraform.lock.hcl` with the provider addresses of the tool. So list the addresses of the tool Terragrunt runs (`registry.terraform.io/...` or `registry.opentofu.org/...`) in `tf-provider-allowlist.yaml`. With Terragrunt older than v0.77.22, set the tool by `TG_TF_PATH` instead of `terraform_binary`, because their `version` ignores `terraform_binary`
+- tfpal doesn't use `.terragrunt-cache` of the root module, so Terragrunt downloads the modules and initializes the backend again, which takes time
+- `terraform-init` runs the readonly init with the Provider Cache Server of Terragrunt disabled (`TG_PROVIDER_CACHE=false`), because Terragrunt older than v1.1.1 ignores `-lockfile=readonly` with it and adds providers which aren't allowed to `.terraform.lock.hcl`
+- If the root module has no `.terraform.lock.hcl`, `terraform-init` puts a lock file without providers during the readonly init. Otherwise Terragrunt would use `.terraform.lock.hcl` of the module given by `terraform { source }`, which tfpal doesn't check
+- `terraform-init` runs the last `providers` with `--no-auto-init`. Set `TG_NO_AUTO_INIT=true` in the following steps (plan and apply) too, so that Terragrunt doesn't run `init` without `-lockfile=readonly`. Don't set it in the `terraform-init` step: with `dependency` blocks, tfpal needs Terragrunt to initialize the dependencies to read their outputs
+- If the root module has `dependency` blocks, Terragrunt runs `init` and `output` in the dependencies, using their `.terraform.lock.hcl`. This `init` isn't restricted: it can install providers which aren't in their lock files and add them to the lock files. `terraform-init` commits only `.terraform.lock.hcl` of the root module. Enable `provider_allowlist` in the dependencies too
+- Protect `terragrunt.hcl` and the files it includes with CODEOWNERS like `tfaction.yaml`. They can change what Terragrunt runs and copies, e.g. a `generate` block overwriting `.terraform.lock.hcl`, `exclude_from_copy`, `terraform_binary`, and `extra_arguments`
+- `tfpal migrate` skips `.terragrunt-cache`. Run it with `--terraform-command` of the tool Terragrunt runs (`terraform` or `tofu`)
 
 ## Use a new provider version
 
