@@ -111,6 +111,26 @@ post:
       - {{this}}
       {{/each}}
 
+  provider-allowlist-failure:
+    template: |
+      ## :x: {{#if Vars.tfaction_target}}{{Vars.tfaction_target}}: {{/if}}provider_allowlist check failed
+
+      {{link}} | [document](https://suzuki-shunsuke.github.io/tfaction/docs/provider-allowlist)
+
+      `tfpal {{Vars.tfpal_command}}` failed with exit code {{Vars.exit_code}}, so `init` wasn't run.
+      The allowed provider versions and hashes are in `{{Vars.lock_file}}`.
+
+      {{#if Vars.errors}}
+      {{#each Vars.errors}}
+      - {{this}}
+      {{/each}}
+      {{else}}
+      tfpal didn't output errors. Please see the log of tfpal.
+      {{/if}}
+
+      - To use a provider version which isn't allowed, add it to the provider allowlist in another pull request and merge it first
+      - If `.terraform.lock.hcl` has versions or hashes which aren't allowed, update it in a pull request of the root module. `terraform-init` regenerates it from the provider allowlist
+
 exec:
   default:
     - when: ExitCode != 0

@@ -10,7 +10,8 @@ import * as aqua from "../../aqua";
 import { isPullRequestEvent, run } from "./run";
 import { mergeSecrets } from "../../lib/secret";
 import { fetchLockFile } from "../../lib/provider-allowlist/fetch";
-import type { ProviderAllowlistInput } from "./allowlist";
+import { post } from "../../comment";
+import type { Failure, ProviderAllowlistInput } from "./allowlist";
 
 export const main = async () => {
   const githubToken = input.getRequiredGitHubToken();
@@ -45,6 +46,13 @@ export const main = async () => {
     ? newProviderAllowlistInput(
         config.provider_allowlist?.lock_file,
         input.githubTokenForProviderAllowlist || githubToken,
+        newPostFailureComment(
+          githubToken,
+          // The pull request merged by the push in apply and drift detection
+          github.context.payload.pull_request?.number ||
+            Number(env.all.CI_INFO_PR_NUMBER),
+          targetConfig.target,
+        ),
       )
     : undefined;
 
@@ -66,9 +74,37 @@ export const main = async () => {
   });
 };
 
+/**
+ * Returns a function posting a comment about the failure of tfpal to the pull request.
+ * Returns undefined if the pull request is unknown.
+ */
+const newPostFailureComment = (
+  token: string,
+  prNumber: number,
+  target: string,
+): ((failure: Failure) => Promise<void>) | undefined => {
+  if (!prNumber) {
+    return undefined;
+  }
+  return (failure: Failure) =>
+    post({
+      octokit: github.getOctokit(token),
+      prNumber,
+      templateKey: "provider-allowlist-failure",
+      vars: {
+        tfaction_target: target,
+        tfpal_command: failure.command,
+        exit_code: String(failure.exitCode),
+        errors: failure.errors,
+        lock_file: failure.lockFileName,
+      },
+    });
+};
+
 const newProviderAllowlistInput = (
   lockFile: types.ProviderAllowlist["lock_file"],
   token: string,
+  postFailureComment: ProviderAllowlistInput["postFailureComment"],
 ): ProviderAllowlistInput => {
   const repoOwner = lockFile?.repo_owner ?? "";
   const repoName = lockFile?.repo_name ?? "";
@@ -86,5 +122,6 @@ const newProviderAllowlistInput = (
   return {
     lockFileName: `${location.repoOwner}/${location.repoName}/${location.path}${location.ref ? `@${location.ref}` : ""}`,
     getLockFile: () => fetchLockFile(github.getOctokit(token), location),
+    postFailureComment,
   };
 };

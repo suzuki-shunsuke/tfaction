@@ -187,7 +187,7 @@ In a root module where `provider_allowlist` is enabled, `terraform-init` works a
    - If `.terraform.lock.hcl` is changed, `terraform-init` commits it and fails, so that CI runs again
 3. Outside pull requests (apply, drift detection, and so on), runs [tfpal lock --check](https://github.com/suzuki-shunsuke/tfpal#--check). It doesn't run terraform nor use the backend's credentials. It checks that each provider version in the existing `.terraform.lock.hcl` is allowed and that all of its hashes are in `tf-provider-allowlist-lock.yaml`. An exact match isn't required, so adding platforms doesn't break existing root modules. It fails if `.terraform.lock.hcl` doesn't exist
    - It doesn't check the version constraints and whether `.terraform.lock.hcl` has all required providers. The following `init -lockfile=readonly` fails then
-4. If tfpal fails, `terraform-init` fails with the errors of tfpal without running `init`
+4. If tfpal fails, `terraform-init` posts a comment with the errors of tfpal to the pull request and fails without running `init`. Outside pull requests, the comment is posted to the pull request of the commit (`CI_INFO_PR_NUMBER`), if any
 5. Runs `init -input=false -lockfile=readonly`. If it fails, `terraform-init` posts a comment to the pull request as before
 
 ```tf

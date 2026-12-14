@@ -7,11 +7,29 @@ import * as commit from "../../commit";
 import * as tfpal from "../../lib/tfpal";
 import type { RunInput } from "./run";
 
+/** The failure of tfpal, passed to ProviderAllowlistInput.postFailureComment */
+export type Failure = {
+  /** The arguments of tfpal without the path to the lock YAML, e.g. "lock --check" */
+  command: string;
+  exitCode: number;
+  /** The errors of tfpal. Empty if tfpal didn't output errors in JSON */
+  errors: string[];
+  /** The name of the central provider allowlist lock file */
+  lockFileName: string;
+  /** The error message of terraform-init */
+  message: string;
+};
+
 export type ProviderAllowlistInput = {
   /** Gets the content of the central provider allowlist lock file */
   getLockFile: () => Promise<string>;
   /** The name of the central provider allowlist lock file, used in messages */
   lockFileName: string;
+  /**
+   * Posts a comment about the failure of tfpal to the pull request.
+   * The failure of posting the comment is only logged, so that it doesn't hide the failure of tfpal.
+   */
+  postFailureComment?: (failure: Failure) => Promise<void>;
 };
 
 /** Writes the central provider allowlist lock file to a temporary directory and calls fn with its path */
@@ -114,9 +132,23 @@ export const runWithAllowlist = async (
   }
   if (result.exitCode !== 0) {
     // Don't run init: .terraform.lock.hcl may contain versions or hashes which aren't allowed
-    throw new Error(
-      `provider_allowlist (${allowlist.lockFileName}): ${tfpal.formatErrors(result)}`,
-    );
+    const message = `provider_allowlist (${allowlist.lockFileName}): ${tfpal.formatErrors(result)}`;
+    if (allowlist.postFailureComment) {
+      try {
+        await allowlist.postFailureComment({
+          command: args.join(" "),
+          exitCode: result.exitCode,
+          errors: tfpal.listErrors(result),
+          lockFileName: allowlist.lockFileName,
+          message,
+        });
+      } catch (error) {
+        core.warning(
+          `Failed to post a comment about the failure of tfpal: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    throw new Error(message);
   }
   core.info(
     `.terraform.lock.hcl satisfies provider_allowlist (${allowlist.lockFileName})`,
