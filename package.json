@@ -45,7 +45,7 @@
     "@types/node": "24.19.5",
     "@types/semver": "7.8.0",
     "@types/tmp": "0.2.6",
-    "@vercel/ncc": "0.45.0",
+    "@vercel/ncc": "0.45.1",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "globals": "17.15.0",
