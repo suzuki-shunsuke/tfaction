@@ -130,7 +130,7 @@ export const runWithAllowlist = async (
       {
         cwd: input.workingDir,
         secretEnvs: input.secrets,
-        // Terragrunt older than v1.2.0 ignores -lockfile=readonly with the Provider Cache Server,
+        // Terragrunt older than v1.1.1 ignores -lockfile=readonly with the Provider Cache Server,
         // and adds the providers which aren't in .terraform.lock.hcl to it.
         env: terragrunt ? disableProviderCache : undefined,
         group: terragrunt

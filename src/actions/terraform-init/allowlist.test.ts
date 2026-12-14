@@ -241,7 +241,7 @@ describe("runWithAllowlist", () => {
       expect(calls[1].options).toMatchObject({
         cwd: workingDir,
         secretEnvs: { SECRET: "s" },
-        // the Provider Cache Server ignores -lockfile=readonly before Terragrunt v1.2.0
+        // the Provider Cache Server ignores -lockfile=readonly before Terragrunt v1.1.1
         env: { TG_PROVIDER_CACHE: "false", TERRAGRUNT_PROVIDER_CACHE: "false" },
         group: "terragrunt run -- init -lockfile=readonly",
         comment: { token: "token" },
