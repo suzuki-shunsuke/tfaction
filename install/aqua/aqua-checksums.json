@@ -141,33 +141,33 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.5/tfpal_darwin_amd64.tar.gz",
-      "checksum": "53BA1106E93A94395A0EDEA4B49BA6052684FC8F547D1789128F669685AFBEFF",
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.6/tfpal_darwin_amd64.tar.gz",
+      "checksum": "E2EA6E89124772A2C426C2C1244B927FE22E9F8E6944DDBFAA275CEB0D46AAE4",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.5/tfpal_darwin_arm64.tar.gz",
-      "checksum": "BD43D7FC78414EE441D389579C798D62F5DACB7FD3EC63EEA5EA6AF834750F4F",
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.6/tfpal_darwin_arm64.tar.gz",
+      "checksum": "747915DABF34FABF7C4C141EE7988BC696798D185F79D91347DD1A3467BE6C9B",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.5/tfpal_linux_amd64.tar.gz",
-      "checksum": "1BB616914D949F67BC224C5038CCF1DFB9A391190A324AAAA6142FEA5F5B968A",
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.6/tfpal_linux_amd64.tar.gz",
+      "checksum": "E8838D3B7F252E709340EFE879A3C572C5BED0DFABAD6509D6716F6BDEBB3321",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.5/tfpal_linux_arm64.tar.gz",
-      "checksum": "916E3459D2A4ABB871CDC76754D1186A100186AF0FF31C48637DFC16F417EFFF",
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.6/tfpal_linux_arm64.tar.gz",
+      "checksum": "FC7B003E01DEF140325B97BE8D48F9D49B27C2F04C317B1DA83857C87F9600F3",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.5/tfpal_windows_amd64.zip",
-      "checksum": "FAAEB400A2913A322853A6E08049DCCDF2383256FBF3D8EF1D83BC3EAEE73751",
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.6/tfpal_windows_amd64.zip",
+      "checksum": "024BB5E3F4D48A81C408FCBDD9E65724A6887D3336A60E48E3F76827BBE2D204",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.5/tfpal_windows_arm64.zip",
-      "checksum": "4CB868738DB85A60194E8656A8F9B193923F50CDDCF3C4A4C9C869D40964BD64",
+      "id": "github_release/github.com/suzuki-shunsuke/tfpal/v0.0.6/tfpal_windows_arm64.zip",
+      "checksum": "91CB9D192234D8A0A50A95EADC0782873898761F97E5153BDD86FF742D5D5492",
       "algorithm": "sha256"
     },
     {
