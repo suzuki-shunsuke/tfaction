@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { runWithAllowlist } from "./allowlist";
+import { headerOnlyLockFile, runWithAllowlist } from "./allowlist";
 import type { RunInput } from "./run";
 import * as commit from "../../commit";
 import * as tfpal from "../../lib/tfpal";
@@ -20,7 +20,13 @@ vi.mock("../../commit", () => ({
 
 const lockFileContent = "platforms: []\nproviders: []\n";
 
-type Call = { cmd: string; args: string[]; options: unknown };
+type Call = {
+  cmd: string;
+  args: string[];
+  options: unknown;
+  /** The content of .terraform.lock.hcl in the working directory when the command was run */
+  lock?: string;
+};
 
 let gitRootDir: string;
 let workingDir: string;
@@ -30,10 +36,19 @@ let passedLockFile: string | undefined;
 /** The path of the lock YAML passed to tfpal */
 let passedLockPath: string | undefined;
 
-const createExecutor = (exitCode: number, stdout: string) => ({
+const readLockFile = (): string | undefined => {
+  const p = path.join(workingDir, ".terraform.lock.hcl");
+  return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : undefined;
+};
+
+const createExecutor = (
+  exitCode: number,
+  stdout: string,
+  initError?: Error,
+) => ({
   exec: vi.fn((cmd: string, args: string[], options: unknown) => {
-    calls.push({ cmd, args, options });
-    return Promise.resolve(0);
+    calls.push({ cmd, args, options, lock: readLockFile() });
+    return initError ? Promise.reject(initError) : Promise.resolve(0);
   }),
   getExecOutput: vi.fn((cmd: string, args: string[], options: unknown) => {
     calls.push({ cmd, args, options });
@@ -187,12 +202,77 @@ describe("runWithAllowlist", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("fails with terragrunt without running anything", async () => {
+  it("fails with an unsupported command without running anything", async () => {
     const executor = createExecutor(0, ok);
     await expect(
-      runWithAllowlist(createInput(executor, true, "terragrunt"), allowlist),
-    ).rejects.toThrow("provider_allowlist supports only terraform and tofu");
+      runWithAllowlist(createInput(executor, true, "terraform-ls"), allowlist),
+    ).rejects.toThrow(
+      "provider_allowlist supports only terraform, tofu, and terragrunt, but terraform_command is terraform-ls",
+    );
     expect(calls).toHaveLength(0);
+  });
+
+  it.each([true, false])(
+    "runs tfpal and the readonly init through terragrunt run (pull request: %s)",
+    async (isPullRequest) => {
+      const lock = 'provider "registry.terraform.io/hashicorp/null" {}\n';
+      fs.writeFileSync(path.join(workingDir, ".terraform.lock.hcl"), lock);
+      const executor = createExecutor(0, ok);
+      await runWithAllowlist(
+        createInput(executor, isPullRequest, "terragrunt"),
+        allowlist,
+      );
+      expect(calls).toHaveLength(2);
+      expect(calls[0].args).toStrictEqual(
+        tfpal.buildArgs(
+          isPullRequest
+            ? ["lock", "--terraform-command", "terragrunt", passedLockPath!]
+            : ["lock", "--check", passedLockPath!],
+        ),
+      );
+      expect(calls[1].cmd).toBe("terragrunt");
+      expect(calls[1].args).toStrictEqual([
+        "run",
+        "--",
+        "init",
+        "-input=false",
+        "-lockfile=readonly",
+      ]);
+      expect(calls[1].options).toMatchObject({
+        cwd: workingDir,
+        secretEnvs: { SECRET: "s" },
+        group: "terragrunt run -- init -lockfile=readonly",
+        comment: { token: "token" },
+      });
+      // the existing lock file is used as is
+      expect(calls[1].lock).toBe(lock);
+      expect(readLockFile()).toBe(lock);
+    },
+  );
+
+  it.each([undefined, new Error("init failed")])(
+    "runs the readonly init through terragrunt with the lock file without providers if the lock file doesn't exist (error: %s)",
+    async (initError) => {
+      const executor = createExecutor(0, ok, initError);
+      const p = runWithAllowlist(
+        createInput(executor, true, "terragrunt"),
+        allowlist,
+      );
+      if (initError) {
+        await expect(p).rejects.toThrow("init failed");
+      } else {
+        await p;
+      }
+      expect(calls[1].lock).toBe(headerOnlyLockFile);
+      // the lock file without providers is removed
+      expect(readLockFile()).toBeUndefined();
+    },
+  );
+
+  it("doesn't put the lock file without providers with terraform", async () => {
+    const executor = createExecutor(0, ok);
+    await runWithAllowlist(createInput(executor, true), allowlist);
+    expect(calls[1].lock).toBeUndefined();
   });
 
   it("fails if the lock YAML can't be got", async () => {

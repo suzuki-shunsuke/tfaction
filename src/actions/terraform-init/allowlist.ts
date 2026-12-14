@@ -31,6 +31,33 @@ const withLockFile = async <T>(
   }
 };
 
+/** The lock file without providers */
+export const headerOnlyLockFile = `# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+`;
+
+/**
+ * Runs fn with a lock file without providers if the lock file doesn't exist.
+ * Without it, Terragrunt uses .terraform.lock.hcl of the module given by terraform { source },
+ * which tfpal doesn't check.
+ * With it, init -lockfile=readonly fails if any provider is required.
+ */
+const withHeaderOnlyLockFile = async <T>(
+  lockFile: string,
+  fn: () => Promise<T>,
+): Promise<T> => {
+  // lstat so that a symbolic link, even a broken one, isn't replaced or written through.
+  if (fs.lstatSync(lockFile, { throwIfNoEntry: false })) {
+    return await fn();
+  }
+  fs.writeFileSync(lockFile, headerOnlyLockFile);
+  try {
+    return await fn();
+  } finally {
+    fs.rmSync(lockFile, { force: true });
+  }
+};
+
 /**
  * terraform-init for a root module where provider_allowlist is enabled.
  * tfpal generates .terraform.lock.hcl only from the central provider allowlist lock file in pull requests,
@@ -41,11 +68,17 @@ export const runWithAllowlist = async (
   input: RunInput,
   allowlist: ProviderAllowlistInput,
 ): Promise<void> => {
-  if (input.tfCommand !== "terraform" && input.tfCommand !== "tofu") {
+  if (
+    input.tfCommand !== "terraform" &&
+    input.tfCommand !== "tofu" &&
+    input.tfCommand !== "terragrunt"
+  ) {
     throw new Error(
-      `provider_allowlist supports only terraform and tofu, but terraform_command is ${input.tfCommand}`,
+      `provider_allowlist supports only terraform, tofu, and terragrunt, but terraform_command is ${input.tfCommand}`,
     );
   }
+  // tfpal runs terraform or tofu through `terragrunt run`, which requires Terragrunt v0.73.0 or later.
+  const terragrunt = input.tfCommand === "terragrunt";
   const content = await allowlist.getLockFile();
 
   const args = input.isPullRequest
@@ -59,8 +92,8 @@ export const runWithAllowlist = async (
     }),
   );
 
+  const lockFile = path.join(input.workingDir, ".terraform.lock.hcl");
   if (result.exitCode === tfpal.exitCodeUpdated && input.isPullRequest) {
-    const lockFile = path.join(input.workingDir, ".terraform.lock.hcl");
     await commit.create({
       commitMessage: "chore: update .terraform.lock.hcl",
       githubToken: input.githubToken,
@@ -83,16 +116,25 @@ export const runWithAllowlist = async (
     `.terraform.lock.hcl satisfies provider_allowlist (${allowlist.lockFileName})`,
   );
 
-  await input.executor.exec(
-    input.tfCommand,
-    ["init", "-input=false", "-lockfile=readonly"],
-    {
-      cwd: input.workingDir,
-      secretEnvs: input.secrets,
-      group: `${input.tfCommand} init -lockfile=readonly`,
-      comment: {
-        token: input.githubToken,
+  const initArgs = ["init", "-input=false", "-lockfile=readonly"];
+  const init = () =>
+    input.executor.exec(
+      input.tfCommand,
+      terragrunt ? ["run", "--", ...initArgs] : initArgs,
+      {
+        cwd: input.workingDir,
+        secretEnvs: input.secrets,
+        group: terragrunt
+          ? `${input.tfCommand} run -- init -lockfile=readonly`
+          : `${input.tfCommand} init -lockfile=readonly`,
+        comment: {
+          token: input.githubToken,
+        },
       },
-    },
-  );
+    );
+  if (terragrunt) {
+    await withHeaderOnlyLockFile(lockFile, init);
+  } else {
+    await init();
+  }
 };
