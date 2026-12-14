@@ -35,7 +35,7 @@ The flow is:
 Written by humans.
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfpal/refs/tags/v0.0.4/json-schema/tf-provider-allowlist.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfpal/refs/tags/v0.0.5/json-schema/tf-provider-allowlist.json
 platforms:
   - linux_amd64
   - darwin_arm64
@@ -49,7 +49,7 @@ providers:
       - "6.13.0"
 ```
 
-[tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.4/json-schema/tf-provider-allowlist.json) is available. Unknown fields are errors in both files.
+[tfpal's JSON Schema](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.5/json-schema/tf-provider-allowlist.json) is available. Unknown fields are errors in both files.
 The tag in the schema URL is the version of tfpal this version of tfaction runs.
 When you update tfaction, change the tag to the version in `https://github.com/suzuki-shunsuke/tfaction/blob/<tfaction version>/install/aqua/imports/tfpal.yaml`, where `<tfaction version>` is the tfaction version you update to, so that your editor validates the file with the schema of the tfpal tfaction runs.
 
@@ -209,7 +209,7 @@ Don't run `terraform providers lock` on your machine. It adds hashes got from th
 
 ## Terragrunt
 
-If `terraform_command` is `terragrunt`, tfpal runs `init` and `providers` through `terragrunt run` with a temporary download directory, and `terraform-init` runs `terragrunt run -- init -input=false -lockfile=readonly`. Terragrunt v0.73.0 or later is required, and v0.74.0 to v0.77.21 require `TG_EXPERIMENT=cli-redesign`. See [Terragrunt of tfpal](https://github.com/suzuki-shunsuke/tfpal/blob/main/docs/terragrunt.md) for details.
+If `terraform_command` is `terragrunt`, tfpal runs `init` and `providers` through `terragrunt run` with a temporary download directory, and `terraform-init` runs `terragrunt run -- init -input=false -lockfile=readonly`. Terragrunt v0.73.0 or later is required, and v0.74.0 to v0.77.21 require `TG_EXPERIMENT=cli-redesign`. See [Terragrunt of tfpal](https://github.com/suzuki-shunsuke/tfpal/blob/v0.0.5/docs/terragrunt.md) for details.
 
 - tfpal detects whether Terragrunt runs Terraform or OpenTofu in each root module by `terragrunt run -- version`, and generates `.terraform.lock.hcl` with the provider addresses of the tool. So list the addresses of the tool Terragrunt runs (`registry.terraform.io/...` or `registry.opentofu.org/...`) in `tf-provider-allowlist.yaml`. With Terragrunt older than v0.77.22, set the tool by `TG_TF_PATH` instead of `terraform_binary`, because their `version` ignores `terraform_binary`
 - tfpal doesn't use `.terragrunt-cache` of the root module, so Terragrunt downloads the modules and initializes the backend again, which takes time
