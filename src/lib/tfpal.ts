@@ -79,20 +79,26 @@ export const exec = async (
   return { exitCode: out.exitCode, result: parseResult(out.stdout) };
 };
 
+/**
+ * Lists the errors in the JSON output of tfpal.
+ * Returns an empty array if tfpal didn't output JSON.
+ */
+export const listErrors = (r: ExecResult): string[] => [
+  ...(r.result?.errors ?? []),
+  ...(r.result?.directories ?? []).flatMap((d) =>
+    // terraform-init runs tfpal in the root module, where dir is "."
+    (d.errors ?? []).map((e) =>
+      d.dir && d.dir !== "." ? `${d.dir}: ${e}` : e,
+    ),
+  ),
+];
+
 /** Formats the errors of tfpal for an error message */
 export const formatErrors = (r: ExecResult): string => {
   if (r.result === undefined) {
     return `tfpal failed with exit code ${r.exitCode} without the JSON output. See the log of tfpal`;
   }
-  const errors = [
-    ...(r.result.errors ?? []),
-    ...(r.result.directories ?? []).flatMap((d) =>
-      // terraform-init runs tfpal in the root module, where dir is "."
-      (d.errors ?? []).map((e) =>
-        d.dir && d.dir !== "." ? `${d.dir}: ${e}` : e,
-      ),
-    ),
-  ];
+  const errors = listErrors(r);
   if (errors.length === 0) {
     return `tfpal failed with exit code ${r.exitCode}. See the log of tfpal`;
   }

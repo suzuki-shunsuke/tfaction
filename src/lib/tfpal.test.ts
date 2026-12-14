@@ -77,6 +77,29 @@ describe("parseResult", () => {
   });
 });
 
+describe("listErrors", () => {
+  it("lists the top level errors and the errors of directories", () => {
+    expect(
+      tfpal.listErrors({
+        exitCode: 1,
+        result: {
+          errors: ["a"],
+          directories: [
+            { dir: "foo", errors: ["b"] },
+            { dir: ".", errors: ["c"] },
+            { dir: "bar" },
+          ],
+        },
+      }),
+    ).toStrictEqual(["a", "foo: b", "c"]);
+  });
+  it("returns an empty array without JSON", () => {
+    expect(tfpal.listErrors({ exitCode: 2, result: undefined })).toStrictEqual(
+      [],
+    );
+  });
+});
+
 describe("formatErrors", () => {
   it("lists the top level errors and the errors of directories", () => {
     expect(
