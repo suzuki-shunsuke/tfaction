@@ -31,6 +31,12 @@ const withLockFile = async <T>(
   }
 };
 
+/** Disables the Provider Cache Server of Terragrunt. The old name is for Terragrunt older than v0.73.0 */
+const disableProviderCache = {
+  TG_PROVIDER_CACHE: "false",
+  TERRAGRUNT_PROVIDER_CACHE: "false",
+};
+
 /** The lock file without providers */
 export const headerOnlyLockFile = `# This file is maintained automatically by "terraform init".
 # Manual edits may be lost in future updates.
@@ -124,6 +130,9 @@ export const runWithAllowlist = async (
       {
         cwd: input.workingDir,
         secretEnvs: input.secrets,
+        // Terragrunt older than v1.2.0 ignores -lockfile=readonly with the Provider Cache Server,
+        // and adds the providers which aren't in .terraform.lock.hcl to it.
+        env: terragrunt ? disableProviderCache : undefined,
         group: terragrunt
           ? `${input.tfCommand} run -- init -lockfile=readonly`
           : `${input.tfCommand} init -lockfile=readonly`,
