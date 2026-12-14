@@ -20,7 +20,9 @@ type dynamicEnvKey =
   | "REVIEWDOG_GITHUB_API_TOKEN"
   | "TERRAGRUNT_LOG_DISABLE"
   | "TG_SOURCE_UPDATE"
-  | "TERRAGRUNT_SOURCE_UPDATE";
+  | "TERRAGRUNT_SOURCE_UPDATE"
+  | "TG_PROVIDER_CACHE"
+  | "TERRAGRUNT_PROVIDER_CACHE";
 
 export type dynamicEnvs = Partial<Record<dynamicEnvKey, string>>;
 
