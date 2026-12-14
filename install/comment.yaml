@@ -121,9 +121,7 @@ post:
       The allowed provider versions and hashes are in `{{Vars.lock_file}}`.
 
       {{#if Vars.errors}}
-      {{#each Vars.errors}}
-      - {{this}}
-      {{/each}}
+      {{{Vars.errors}}}
       {{else}}
       tfpal didn't output errors. Please see the log of tfpal.
       {{/if}}

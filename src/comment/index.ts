@@ -89,8 +89,10 @@ export const buildCommentBody = (
     Vars: vars,
   };
 
+  // Escape ">" so that "-->" in the variables doesn't end the HTML comment.
+  // The JSON is still valid.
   return `${message}
-<!-- github-comment: ${JSON.stringify(metadata)} -->
+<!-- github-comment: ${JSON.stringify(metadata).replace(/>/g, "\\u003e")} -->
 `;
 };
 

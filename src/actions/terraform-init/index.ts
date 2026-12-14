@@ -12,6 +12,7 @@ import { mergeSecrets } from "../../lib/secret";
 import { fetchLockFile } from "../../lib/provider-allowlist/fetch";
 import { post } from "../../comment";
 import type { Failure, ProviderAllowlistInput } from "./allowlist";
+import { formatErrors } from "./comment";
 
 export const main = async () => {
   const githubToken = input.getRequiredGitHubToken();
@@ -48,7 +49,8 @@ export const main = async () => {
         input.githubTokenForProviderAllowlist || githubToken,
         newPostFailureComment(
           githubToken,
-          // The pull request merged by the push in apply and drift detection
+          // In apply, the pull request merged by the push.
+          // It's unknown in drift detection run by schedule or workflow_dispatch, so no comment is posted
           github.context.payload.pull_request?.number ||
             Number(env.all.CI_INFO_PR_NUMBER),
           targetConfig.target,
@@ -95,7 +97,7 @@ const newPostFailureComment = (
         tfaction_target: target,
         tfpal_command: failure.command,
         exit_code: String(failure.exitCode),
-        errors: failure.errors,
+        errors: formatErrors(failure.errors),
         lock_file: failure.lockFileName,
       },
     });
