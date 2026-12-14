@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import { headerOnlyLockFile, runWithAllowlist } from "./allowlist";
 import type { RunInput } from "./run";
+import * as core from "@actions/core";
 import * as commit from "../../commit";
 import * as tfpal from "../../lib/tfpal";
 import type * as aqua from "../../aqua";
@@ -12,6 +13,7 @@ vi.mock("@actions/core", () => ({
   startGroup: vi.fn(),
   endGroup: vi.fn(),
   info: vi.fn(),
+  warning: vi.fn(),
 }));
 
 vi.mock("../../commit", () => ({
@@ -193,6 +195,86 @@ describe("runWithAllowlist", () => {
       expect(calls).toHaveLength(1);
     },
   );
+
+  it.each([true, false])(
+    "posts a comment about the errors of tfpal (pull request: %s)",
+    async (isPullRequest) => {
+      const executor = createExecutor(1, failed);
+      const postFailureComment = vi.fn(() => Promise.resolve());
+      await expect(
+        runWithAllowlist(createInput(executor, isPullRequest), {
+          ...allowlist,
+          postFailureComment,
+        }),
+      ).rejects.toThrow("tfpal failed with exit code 1:\n- not allowed");
+      expect(postFailureComment).toHaveBeenCalledWith({
+        command: isPullRequest
+          ? "lock --terraform-command terraform"
+          : "lock --check",
+        exitCode: 1,
+        errors: ["not allowed"],
+        lockFileName: "owner/repo/tf-provider-allowlist-lock.yaml",
+        message:
+          "provider_allowlist (owner/repo/tf-provider-allowlist-lock.yaml): tfpal failed with exit code 1:\n- not allowed",
+      });
+      expect(calls).toHaveLength(1);
+    },
+  );
+
+  it("posts a comment without errors if tfpal outputs no JSON", async () => {
+    const executor = createExecutor(1, "");
+    const postFailureComment = vi.fn(() => Promise.resolve());
+    await expect(
+      runWithAllowlist(createInput(executor, true), {
+        ...allowlist,
+        postFailureComment,
+      }),
+    ).rejects.toThrow("without the JSON output");
+    expect(postFailureComment).toHaveBeenCalledWith(
+      expect.objectContaining({ exitCode: 1, errors: [] }),
+    );
+  });
+
+  it("fails with the errors of tfpal even if posting the comment fails", async () => {
+    const executor = createExecutor(1, failed);
+    const postFailureComment = vi.fn(() =>
+      Promise.reject(new Error("forbidden")),
+    );
+    await expect(
+      runWithAllowlist(createInput(executor, true), {
+        ...allowlist,
+        postFailureComment,
+      }),
+    ).rejects.toThrow("tfpal failed with exit code 1:\n- not allowed");
+    expect(core.warning).toHaveBeenCalledWith(
+      "Failed to post a comment about the failure of tfpal: forbidden",
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it("doesn't post a comment if tfpal updates .terraform.lock.hcl in pull requests", async () => {
+    const executor = createExecutor(3, updated);
+    const postFailureComment = vi.fn(() => Promise.resolve());
+    await expect(
+      runWithAllowlist(createInput(executor, true), {
+        ...allowlist,
+        postFailureComment,
+      }),
+    ).rejects.toThrow(
+      ".terraform.lock.hcl is updated from the provider allowlist lock file",
+    );
+    expect(postFailureComment).not.toHaveBeenCalled();
+  });
+
+  it("doesn't post a comment if tfpal succeeds", async () => {
+    const executor = createExecutor(0, ok);
+    const postFailureComment = vi.fn(() => Promise.resolve());
+    await runWithAllowlist(createInput(executor, true), {
+      ...allowlist,
+      postFailureComment,
+    });
+    expect(postFailureComment).not.toHaveBeenCalled();
+  });
 
   it("fails without init if tfpal outputs no JSON", async () => {
     const executor = createExecutor(1, "");
