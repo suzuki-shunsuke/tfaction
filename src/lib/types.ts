@@ -217,7 +217,6 @@ export const TargetConfig = z.object({
   terraform_docs: TerraformDocsConfig.optional(),
   conftest: ConftestConfig.optional(),
   plan_file_s3: PlanFileS3.optional(),
-  provider_allowlist: ProviderAllowlistEnabled.optional(),
 });
 export type TargetConfig = z.infer<typeof TargetConfig>;
 

@@ -1173,21 +1173,24 @@ test("plan_file_s3 falls back to the root config", async () => {
 const getProviderAllowlistEnabled = async (
   root: { enabled?: boolean } | undefined,
   group: { enabled?: boolean } | undefined,
+  workingDir = "src/actions/get-target-config/testdata/provider-allowlist/none",
 ) => {
   const targetConfig = await getTargetConfig(
     {
-      target: "tests/aws/foo/dev",
-      workingDir: "tests/aws/foo/dev",
+      target: workingDir,
+      workingDir,
       isApply: false,
       jobType: "terraform",
     },
     await lib.applyConfigDefaults(
       {
         plan_workflow_name: "plan.yaml",
+        // Not tfaction.yaml, so that the CI of this repository doesn't treat testdata as root modules
+        working_directory_file: "tfaction-test.yaml",
         ...(root ? { provider_allowlist: root } : {}),
         target_groups: [
           {
-            working_directory: "tests/aws/**",
+            working_directory: "**",
             ...(group ? { provider_allowlist: group } : {}),
           },
         ],
@@ -1213,5 +1216,24 @@ test("provider_allowlist of the target group overrides the root config", async (
   ).toBe(false);
   expect(
     await getProviderAllowlistEnabled({ enabled: false }, { enabled: true }),
+  ).toBe(true);
+});
+
+test("provider_allowlist in tfaction.yaml is ignored", async () => {
+  // testdata/provider-allowlist/enabled/tfaction-test.yaml sets provider_allowlist.enabled: true
+  expect(
+    await getProviderAllowlistEnabled(
+      undefined,
+      undefined,
+      "src/actions/get-target-config/testdata/provider-allowlist/enabled",
+    ),
+  ).toBe(false);
+  // testdata/provider-allowlist/disabled/tfaction-test.yaml sets provider_allowlist.enabled: false
+  expect(
+    await getProviderAllowlistEnabled(
+      { enabled: true },
+      undefined,
+      "src/actions/get-target-config/testdata/provider-allowlist/disabled",
+    ),
   ).toBe(true);
 });
