@@ -230,8 +230,8 @@ export const getTargetConfig = async (
       }
     }
 
+    // provider_allowlist is configured only in tfaction-root.yaml, not in tfaction.yaml.
     result.provider_allowlist_enabled =
-      wdConfig.provider_allowlist?.enabled ??
       targetGroup.provider_allowlist?.enabled ??
       config.provider_allowlist?.enabled ??
       false;
