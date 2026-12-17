@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Allow Only Reviewed Provider Versions | tfaction</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://suzuki-shunsuke.github.io/tfaction/docs/provider-allowlist"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Allow Only Reviewed Provider Versions | tfaction"><meta data-rh="true" name="description" content="This feature is opt-in. It supports Terraform, OpenTofu, and Terragrunt v0.73.0 or later (see Terragrunt)."><meta data-rh="true" property="og:description" content="This feature is opt-in. It supports Terraform, OpenTofu, and Terragrunt v0.73.0 or later (see Terragrunt)."><link data-rh="true" rel="canonical" href="https://suzuki-shunsuke.github.io/tfaction/docs/provider-allowlist"><link data-rh="true" rel="alternate" href="https://suzuki-shunsuke.github.io/tfaction/docs/provider-allowlist" hreflang="en"><link data-rh="true" rel="alternate" href="https://suzuki-shunsuke.github.io/tfaction/docs/provider-allowlist" hreflang="x-default"><link data-rh="true" rel="preconnect" href="https://LUUUGNZT4I-dsn.algolia.net" crossorigin="anonymous"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Allow Only Reviewed Provider Versions","item":"https://suzuki-shunsuke.github.io/tfaction/docs/provider-allowlist"}]}</script><link rel="search" type="application/opensearchdescription+xml" title="tfaction" href="/tfaction/docs/opensearch.xml"><link rel="stylesheet" href="/tfaction/docs/assets/css/styles.72b33106.css">
-<script src="/tfaction/docs/assets/js/runtime~main.6c16063c.js" defer="defer"></script>
+<script src="/tfaction/docs/assets/js/runtime~main.e787e548.js" defer="defer"></script>
 <script src="/tfaction/docs/assets/js/main.820ead5c.js" defer="defer"></script>
 </head>
 <body>
@@ -125,7 +125,7 @@ So a pull request can&#x27;t allow a version by adding it to the file in the sam
 <li class=""><code>tfpal migrate</code> skips <code>.terragrunt-cache</code>. Run it with <code>--terraform-command</code> of the tool Terragrunt runs (<code>terraform</code> or <code>tofu</code>)</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="modules">Modules<a href="#modules" class="hash-link" aria-label="Direct link to Modules" title="Direct link to Modules" translate="no">​</a></h2>
-<p><code>provider_allowlist</code> also applies to <a class="" href="/tfaction/docs/module">modules</a> (<code>type: module</code> in <code>tfaction.yaml</code>) where it is enabled by <code>tfaction-root.yaml</code> or a target group.
+<p><code>provider_allowlist</code> also applies to <a class="" href="/tfaction/docs/module">modules</a> (directories with <code>tfaction_module.yaml</code>) where it is enabled by <code>tfaction-root.yaml</code> or a target group.
 <code>terraform-init</code> runs <code>tfpal lock</code> and <code>init -input=false -lockfile=readonly</code> as in root modules, so only the allowed provider versions and hashes are installed in the CI of modules too.</p>
 <p>Whether to commit <code>.terraform.lock.hcl</code> of a module is up to you, so <code>terraform-init</code> commits it only if it is tracked by git:</p>
 <ul>
@@ -139,7 +139,8 @@ Be careful not to commit the generated <code>.terraform.lock.hcl</code> in your 
 <p>The <code>test</code> action doesn&#x27;t run <code>init</code> in modules where <code>provider_allowlist</code> is enabled. It uses <code>.terraform.lock.hcl</code> and <code>.terraform</code> that <code>terraform-init</code> left, so run <code>terraform-init</code> before <code>test</code> (the workflows in this document already do).
 Otherwise the check of <code>available_providers</code> checks nothing in modules without <code>.terraform.lock.hcl</code>, and tflint may fail in modules calling remote modules.
 In modules where <code>provider_allowlist</code> is disabled, the <code>test</code> action runs <code>init</code> as before.</p>
-<p>Drift detection also runs <code>terraform-init</code> in modules.
+<p>Drift detection doesn&#x27;t target modules.
+Outside pull requests, e.g. in your own workflows run by <code>push</code>, <code>terraform-init</code> in a module runs <code>tfpal lock --check</code> if <code>.terraform.lock.hcl</code> is tracked by git, and otherwise generates <code>.terraform.lock.hcl</code> without committing it.
 It fails in the following cases until a pull request of the module fixes them:</p>
 <ul>
 <li class=""><code>.terraform.lock.hcl</code> of the module is committed and contains versions or hashes which aren&#x27;t in <code>tf-provider-allowlist-lock.yaml</code></li>
