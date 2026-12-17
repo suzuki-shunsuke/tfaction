@@ -5,10 +5,12 @@ sidebar_position: 2600
 # Module
 
 tfaction also provides features for managing modules (not root modules).
-To manage a module with tfaction, create a `tfaction.yaml` in the module's directory and set `type: module`.
+To manage a module with tfaction, create a `tfaction_module.yaml` in the module's directory.
+tfaction identifies modules by this file, not by `tfaction.yaml`.
+The file name can be changed by `module_file` in `tfaction-root.yaml`.
 
-```yaml title="tfaction.yaml"
-type: module
+```yaml title="tfaction_module.yaml"
+{}
 ```
 
 ## Scaffolding a Module from a Template
