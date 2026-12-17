@@ -221,7 +221,7 @@ If `terraform_command` is `terragrunt`, tfpal runs `init` and `providers` throug
 
 ## Modules
 
-`provider_allowlist` also applies to [modules](module.md) (`type: module` in `tfaction.yaml`) where it is enabled by `tfaction-root.yaml` or a target group.
+`provider_allowlist` also applies to [modules](module.md) (directories with `tfaction_module.yaml`) where it is enabled by `tfaction-root.yaml` or a target group.
 `terraform-init` runs `tfpal lock` and `init -input=false -lockfile=readonly` as in root modules, so only the allowed provider versions and hashes are installed in the CI of modules too.
 
 Whether to commit `.terraform.lock.hcl` of a module is up to you, so `terraform-init` commits it only if it is tracked by git:
@@ -238,7 +238,8 @@ The `test` action doesn't run `init` in modules where `provider_allowlist` is en
 Otherwise the check of `available_providers` checks nothing in modules without `.terraform.lock.hcl`, and tflint may fail in modules calling remote modules.
 In modules where `provider_allowlist` is disabled, the `test` action runs `init` as before.
 
-Drift detection also runs `terraform-init` in modules.
+Drift detection doesn't target modules.
+Outside pull requests, e.g. in your own workflows run by `push`, `terraform-init` in a module runs `tfpal lock --check` if `.terraform.lock.hcl` is tracked by git, and otherwise generates `.terraform.lock.hcl` without committing it.
 It fails in the following cases until a pull request of the module fixes them:
 
 - `.terraform.lock.hcl` of the module is committed and contains versions or hashes which aren't in `tf-provider-allowlist-lock.yaml`
