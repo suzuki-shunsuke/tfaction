@@ -495,6 +495,53 @@ describe("run", () => {
     );
   });
 
+  describe("type=module with provider_allowlist", () => {
+    it("doesn't run init nor touch the lock file", async () => {
+      const mockFs = createMockFs();
+      mockFs.existsSync.mockReturnValue(true);
+      const { tflintMod } = await getMocks();
+      const input = createRunInput(
+        mockExecutor,
+        { tflint: { enabled: true } } as Partial<types.Config>,
+        {
+          type: "module",
+          provider_allowlist_enabled: true,
+          enable_tflint: true,
+        },
+        mockFs,
+      );
+      await run(input);
+
+      expect(mockExecutor.exec).not.toHaveBeenCalledWith(
+        "terraform",
+        ["init"],
+        expect.anything(),
+      );
+      expect(mockFs.readFileSync).not.toHaveBeenCalled();
+      expect(mockFs.writeFileSync).not.toHaveBeenCalled();
+      expect(mockFs.unlinkSync).not.toHaveBeenCalled();
+      // the other tools still run
+      expect(tflintMod.run).toHaveBeenCalledOnce();
+    });
+
+    it("runs init if provider_allowlist is disabled", async () => {
+      const mockFs = createMockFs();
+      const input = createRunInput(
+        mockExecutor,
+        undefined,
+        { type: "module", provider_allowlist_enabled: false },
+        mockFs,
+      );
+      await run(input);
+
+      expect(mockExecutor.exec).toHaveBeenCalledWith(
+        "terraform",
+        ["init"],
+        expect.anything(),
+      );
+    });
+  });
+
   describe("type=module", () => {
     it("runs terraform init", async () => {
       const mockFs = createMockFs();

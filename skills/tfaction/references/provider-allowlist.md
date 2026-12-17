@@ -6,7 +6,7 @@ sidebar_position: 3560
 
 :::info
 This feature is opt-in. It supports Terraform, OpenTofu, and Terragrunt v0.73.0 or later (see [Terragrunt](#terragrunt)).
-It applies only to root modules, not to [modules](module.md).
+It applies to root modules and [modules](module.md) (see [Modules](#modules)).
 :::
 
 `provider_allowlist` makes root modules use only the provider versions and hashes in a central provider allowlist lock file.
@@ -18,7 +18,7 @@ The flow is:
 
 1. You list the allowed provider versions in `tf-provider-allowlist.yaml`.
 2. In a pull request that changes it, the `generate-provider-lock` action gets the hashes of the new versions and commits `tf-provider-allowlist-lock.yaml`. You review and merge the pull request.
-3. In a root module where `provider_allowlist` is enabled, the `terraform-init` action generates `.terraform.lock.hcl` only from `tf-provider-allowlist-lock.yaml` and runs `init -lockfile=readonly`.
+3. In a root module or a module where `provider_allowlist` is enabled, the `terraform-init` action generates `.terraform.lock.hcl` only from `tf-provider-allowlist-lock.yaml` and runs `init -lockfile=readonly`.
 
 ## What it protects against and what it assumes
 
@@ -177,7 +177,7 @@ When it's unset, `github_token` is used.
 
 ## How terraform-init works
 
-In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows:
+In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows. Modules are slightly different: see [Modules](#modules).
 
 1. Gets `tf-provider-allowlist-lock.yaml` with the GitHub API and writes it to a temporary file
 2. In a pull request, runs [tfpal lock](https://github.com/suzuki-shunsuke/tfpal#tfpal-lock). It lists the required providers without installing them, selects the allowed versions, and generates `.terraform.lock.hcl`
@@ -219,6 +219,31 @@ If `terraform_command` is `terragrunt`, tfpal runs `init` and `providers` throug
 - Protect `terragrunt.hcl` and the files it includes with CODEOWNERS like `tfaction.yaml`. They can change what Terragrunt runs and copies, e.g. a `generate` block overwriting `.terraform.lock.hcl`, `exclude_from_copy`, `terraform_binary`, and `extra_arguments`
 - `tfpal migrate` skips `.terragrunt-cache`. Run it with `--terraform-command` of the tool Terragrunt runs (`terraform` or `tofu`)
 
+## Modules
+
+`provider_allowlist` also applies to [modules](module.md) (`type: module` in `tfaction.yaml`) where it is enabled by `tfaction-root.yaml` or a target group.
+`terraform-init` runs `tfpal lock` and `init -input=false -lockfile=readonly` as in root modules, so only the allowed provider versions and hashes are installed in the CI of modules too.
+
+Whether to commit `.terraform.lock.hcl` of a module is up to you, so `terraform-init` commits it only if it is tracked by git:
+
+- If `.terraform.lock.hcl` of the module is committed, `terraform-init` updates it from `tf-provider-allowlist-lock.yaml`, commits it, and fails in a pull request, as in root modules. Outside pull requests, it runs `tfpal lock --check`
+- Otherwise, `terraform-init` generates `.terraform.lock.hcl` but doesn't commit it, in and outside pull requests. An untracked `.terraform.lock.hcl` left in the working directory is treated in the same way
+
+In both cases, `terraform-init` leaves the generated `.terraform.lock.hcl` in the working directory instead of restoring or removing it.
+So steps you add after `terraform-init`, such as `terraform validate` and `terraform test`, use the allowed providers unless they run `init` again.
+With `terraform_command: terragrunt`, set `TG_NO_AUTO_INIT=true` in those steps as in root modules.
+Be careful not to commit the generated `.terraform.lock.hcl` in your own steps, e.g. by `git add -A`.
+
+The `test` action doesn't run `init` in modules where `provider_allowlist` is enabled. It uses `.terraform.lock.hcl` and `.terraform` that `terraform-init` left, so run `terraform-init` before `test` (the workflows in this document already do).
+Otherwise the check of `available_providers` checks nothing in modules without `.terraform.lock.hcl`, and tflint may fail in modules calling remote modules.
+In modules where `provider_allowlist` is disabled, the `test` action runs `init` as before.
+
+Drift detection also runs `terraform-init` in modules.
+It fails in the following cases until a pull request of the module fixes them:
+
+- `.terraform.lock.hcl` of the module is committed and contains versions or hashes which aren't in `tf-provider-allowlist-lock.yaml`
+- No allowed version satisfies the version constraints of the module
+
 ## Use a new provider version
 
 1. Add the version to `tf-provider-allowlist.yaml` in a pull request. `generate-provider-lock` commits the hashes. Review and merge it
@@ -249,9 +274,9 @@ Introduce it into an existing monorepo as follows:
    - Pass the platforms of `providers_lock_opts` to `--platform`. Then the hashes in the existing `.terraform.lock.hcl` are usually in `tf-provider-allowlist-lock.yaml`
    - If you use `tf-provider-allowlist-lock.yaml` of another repository (`provider_allowlist.lock_file`), put `tf-provider-allowlist.yaml` and `tf-provider-allowlist-lock.yaml` of its default branch (the branch of `ref` if you set it) in the working directory, or pass them by `--allowlist-file` and `--lock-file`. Don't pass `--platform`: `platforms` in the file is used
    - It exits with 1 if issues or errors are reported. `tf-provider-allowlist.yaml` is written in this case too. It exits with 3 if it creates or updates `tf-provider-allowlist.yaml` without issues, and with 0 if nothing is changed or reported
-   - `tfpal migrate` reports all directories with `.terraform.lock.hcl`, including directories which aren't root modules of tfaction, such as tests of modules. `provider_allowlist` applies only to root modules, so ignore the others
+   - `tfpal migrate` reports all directories with `.terraform.lock.hcl`, including directories which aren't targets of tfaction, such as tests of modules. Ignore the directories which aren't root modules or [modules](#modules) of tfaction. Handle the issues of modules whose `.terraform.lock.hcl` is committed like root modules. Modules without committed `.terraform.lock.hcl` need nothing: `terraform-init` generates their lock files every time
 
-   Handle the issues of root modules as follows:
+   Handle the issues of root modules and modules as follows:
 
    - `missing_platform`: the lock file has `h1:` hashes of platforms which aren't in `platforms`. Add the platforms to `platforms` in `tf-provider-allowlist.yaml` and run `tfpal migrate` again without `--platform`, or recreate the lock file in step 4
    - `mismatch`: the package in the registry may have been replaced or removed after the lock file was created. Investigate it before trusting the current package. If you trust it, recreate the lock file in step 4. Otherwise, remove the version from `tf-provider-allowlist.yaml` and move the root module to another version
@@ -281,7 +306,7 @@ Introduce it into an existing monorepo as follows:
 3. If possible, ask developers not to merge pull requests until it's enabled. A pull request upgrading a provider to a version that isn't in the list makes apply and drift detection of the root module fail after enabling it
 4. Enable `provider_allowlist` in `tfaction-root.yaml` in a pull request. In the same pull request, change the following root modules so that its CI runs in them. Any change works, such as a comment:
 
-   - The root modules reported by `tfpal migrate` right before this step
+   - The root modules and the modules with committed `.terraform.lock.hcl` reported by `tfpal migrate` right before this step. Modules have no apply, so their lock files are updated only by pull requests of them
    - The root modules without `.terraform.lock.hcl`. `tfpal migrate` doesn't report them, but `terraform-init` fails outside pull requests if `.terraform.lock.hcl` doesn't exist
 
    Its CI generates `.terraform.lock.hcl` of them from `tf-provider-allowlist-lock.yaml` and commits it.
