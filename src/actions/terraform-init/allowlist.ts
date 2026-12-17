@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 
 import * as commit from "../../commit";
+import * as git from "../../lib/git";
 import * as tfpal from "../../lib/tfpal";
 import type { RunInput } from "./run";
 
@@ -83,9 +84,12 @@ const withHeaderOnlyLockFile = async <T>(
 };
 
 /**
- * terraform-init for a root module where provider_allowlist is enabled.
+ * terraform-init for a root module or a module where provider_allowlist is enabled.
  * tfpal generates .terraform.lock.hcl only from the central provider allowlist lock file in pull requests,
  * and checks the existing .terraform.lock.hcl outside pull requests.
+ * For a module, .terraform.lock.hcl is committed only if it's tracked by git,
+ * and an untracked one is generated outside pull requests too.
+ * The generated lock file is left in the working directory, so that the following steps use it.
  * Then init runs with -lockfile=readonly.
  */
 export const runWithAllowlist = async (
@@ -105,9 +109,19 @@ export const runWithAllowlist = async (
   const terragrunt = input.tfCommand === "terragrunt";
   const content = await allowlist.getLockFile();
 
-  const args = input.isPullRequest
-    ? ["lock", "--terraform-command", input.tfCommand]
-    : ["lock", "--check"];
+  // For a module, commit .terraform.lock.hcl only if it's tracked by git,
+  // because whether to commit .terraform.lock.hcl of modules depends on users.
+  // An untracked lock file, e.g. one created by a previous run in the same job, is treated as not existing.
+  const lockTracked = input.isModule
+    ? await git.isFileTracked(".terraform.lock.hcl", input.workingDir)
+    : true;
+  // Outside pull requests, check the existing lock file without changing it.
+  // A module without a tracked lock file has no lock file to check, so create it without committing it.
+  const check = !input.isPullRequest && lockTracked;
+  const commitOnUpdate = input.isPullRequest && lockTracked;
+  const args = check
+    ? ["lock", "--check"]
+    : ["lock", "--terraform-command", input.tfCommand];
   const result = await withLockFile(content, (file) =>
     tfpal.exec(input.executor, [...args, file], {
       cwd: input.workingDir,
@@ -117,7 +131,8 @@ export const runWithAllowlist = async (
   );
 
   const lockFile = path.join(input.workingDir, ".terraform.lock.hcl");
-  if (result.exitCode === tfpal.exitCodeUpdated && input.isPullRequest) {
+  const updated = result.exitCode === tfpal.exitCodeUpdated;
+  if (updated && commitOnUpdate) {
     await commit.create({
       commitMessage: "chore: update .terraform.lock.hcl",
       githubToken: input.githubToken,
@@ -130,7 +145,11 @@ export const runWithAllowlist = async (
       ".terraform.lock.hcl is updated from the provider allowlist lock file",
     );
   }
-  if (result.exitCode !== 0) {
+  if (updated && !check) {
+    core.info(
+      ".terraform.lock.hcl of the module is updated from the provider allowlist lock file, but it isn't committed because it isn't tracked by git or the event isn't a pull request",
+    );
+  } else if (result.exitCode !== 0) {
     // Don't run init: .terraform.lock.hcl may contain versions or hashes which aren't allowed
     const message = `provider_allowlist (${allowlist.lockFileName}): ${tfpal.formatErrors(result)}`;
     if (allowlist.postFailureComment) {
@@ -173,7 +192,9 @@ export const runWithAllowlist = async (
         },
       },
     );
-  if (terragrunt) {
+  // tfpal lock creates the lock file for a module unless no provider is required,
+  // so a lock file without providers isn't needed for modules.
+  if (terragrunt && !input.isModule) {
     await withHeaderOnlyLockFile(lockFile, init);
   } else {
     await init();

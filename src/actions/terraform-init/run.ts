@@ -54,12 +54,12 @@ export type RunInput = {
   serverRepository: string;
   newAppOctokit: NewAppOctokit;
   secrets?: Record<string, string>;
-  /** Set if provider_allowlist is enabled. Ignored for modules */
+  /** Set if provider_allowlist is enabled */
   providerAllowlist?: ProviderAllowlistInput;
 };
 
 export const run = async (input: RunInput): Promise<void> => {
-  if (input.providerAllowlist && !input.isModule) {
+  if (input.providerAllowlist) {
     await runWithAllowlist(input, input.providerAllowlist);
   } else if (!input.isPullRequest) {
     // Non-PR: just run init with comment posting on failure
@@ -200,11 +200,7 @@ export const run = async (input: RunInput): Promise<void> => {
     }
   }
 
-  if (
-    input.providerAllowlist &&
-    !input.isModule &&
-    input.tfCommand === "terragrunt"
-  ) {
+  if (input.providerAllowlist && input.tfCommand === "terragrunt") {
     // Don't let Terragrunt run init without -lockfile=readonly.
     await input.executor.exec(
       input.tfCommand,

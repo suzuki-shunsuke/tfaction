@@ -682,6 +682,45 @@ versions
     );
   });
 
+  it.each([
+    ["terraform", false, ["providers"]],
+    ["terragrunt", true, ["run", "--no-auto-init", "--", "providers"]],
+  ])(
+    "provider_allowlist with a module (%s): runs runWithAllowlist and providers without restoring the lock file",
+    async (tfCommand, terragruntRunAvailable, providersArgs) => {
+      const allowlistMod = await import("./allowlist");
+      const commitMod = await import("../../commit");
+      const input = {
+        ...createBaseInput(mockExecutor),
+        isPullRequest: true,
+        isModule: true,
+        tfCommand,
+        terragruntRunAvailable,
+        providerAllowlist: {
+          getLockFile: () => Promise.resolve(""),
+          lockFileName: "lock.yaml",
+        },
+      };
+
+      await run(input);
+
+      expect(allowlistMod.runWithAllowlist).toHaveBeenCalledWith(
+        input,
+        input.providerAllowlist,
+      );
+      // only providers is run: no init without -lockfile=readonly
+      expect(mockExecutor.exec).toHaveBeenCalledTimes(1);
+      expect(mockExecutor.exec).toHaveBeenCalledWith(
+        tfCommand,
+        providersArgs,
+        expect.any(Object),
+      );
+      expect(commitMod.create).not.toHaveBeenCalled();
+      expect(fs.unlinkSync).not.toHaveBeenCalled();
+      expect(fs.writeFileSync).not.toHaveBeenCalled();
+    },
+  );
+
   describe("isModule", () => {
     it("PR + module: skips providers lock, runs init + providers", async () => {
       vi.mocked(fs.existsSync).mockReturnValue(false);
