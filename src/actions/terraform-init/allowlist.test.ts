@@ -6,6 +6,7 @@ import { headerOnlyLockFile, runWithAllowlist } from "./allowlist";
 import type { RunInput } from "./run";
 import * as core from "@actions/core";
 import * as commit from "../../commit";
+import * as git from "../../lib/git";
 import * as tfpal from "../../lib/tfpal";
 import type * as aqua from "../../aqua";
 
@@ -18,6 +19,10 @@ vi.mock("@actions/core", () => ({
 
 vi.mock("../../commit", () => ({
   create: vi.fn(),
+}));
+
+vi.mock("../../lib/git", () => ({
+  isFileTracked: vi.fn(),
 }));
 
 const lockFileContent = "platforms: []\nproviders: []\n";
@@ -65,8 +70,10 @@ const createInput = (
   executor: ReturnType<typeof createExecutor>,
   isPullRequest: boolean,
   tfCommand = "terraform",
+  isModule = false,
 ): RunInput => ({
   isPullRequest,
+  isModule,
   workingDir,
   tfCommand,
   providersLockOpts: "",
@@ -368,5 +375,162 @@ describe("runWithAllowlist", () => {
       }),
     ).rejects.toThrow("not found");
     expect(calls).toHaveLength(0);
+  });
+  describe("module", () => {
+    it.each([true, false])(
+      "doesn't check if the lock file is tracked for a root module (pull request: %s)",
+      async (isPullRequest) => {
+        const executor = createExecutor(0, ok);
+        await runWithAllowlist(createInput(executor, isPullRequest), allowlist);
+        expect(git.isFileTracked).not.toHaveBeenCalled();
+      },
+    );
+
+    it("commits a new untracked lock file of a root module in pull requests", async () => {
+      const executor = createExecutor(3, updated);
+      await expect(
+        runWithAllowlist(createInput(executor, true), allowlist),
+      ).rejects.toThrow(
+        ".terraform.lock.hcl is updated from the provider allowlist lock file",
+      );
+      expect(commit.create).toHaveBeenCalledOnce();
+    });
+
+    it("commits the tracked lock file and fails if tfpal updates it in pull requests", async () => {
+      vi.mocked(git.isFileTracked).mockResolvedValue(true);
+      const executor = createExecutor(3, updated);
+      await expect(
+        runWithAllowlist(
+          createInput(executor, true, "terraform", true),
+          allowlist,
+        ),
+      ).rejects.toThrow(
+        ".terraform.lock.hcl is updated from the provider allowlist lock file",
+      );
+      expect(git.isFileTracked).toHaveBeenCalledWith(
+        ".terraform.lock.hcl",
+        workingDir,
+      );
+      expect(calls[0].args).toStrictEqual(
+        tfpal.buildArgs([
+          "lock",
+          "--terraform-command",
+          "terraform",
+          passedLockPath!,
+        ]),
+      );
+      expect(commit.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          commitMessage: "chore: update .terraform.lock.hcl",
+          files: new Set([path.join("foo", ".terraform.lock.hcl")]),
+        }),
+      );
+      // init isn't run
+      expect(calls).toHaveLength(1);
+    });
+
+    it.each([true, false])(
+      "doesn't commit the untracked lock file and runs the readonly init (pull request: %s)",
+      async (isPullRequest) => {
+        vi.mocked(git.isFileTracked).mockResolvedValue(false);
+        const executor = createExecutor(3, updated);
+        await runWithAllowlist(
+          createInput(executor, isPullRequest, "terraform", true),
+          allowlist,
+        );
+        // the lock file is generated even outside pull requests
+        expect(calls[0].args).toStrictEqual(
+          tfpal.buildArgs([
+            "lock",
+            "--terraform-command",
+            "terraform",
+            passedLockPath!,
+          ]),
+        );
+        expect(commit.create).not.toHaveBeenCalled();
+        expect(calls).toHaveLength(2);
+        expect(calls[1].args).toStrictEqual([
+          "init",
+          "-input=false",
+          "-lockfile=readonly",
+        ]);
+      },
+    );
+
+    it("runs tfpal lock --check for the tracked lock file outside pull requests", async () => {
+      vi.mocked(git.isFileTracked).mockResolvedValue(true);
+      const executor = createExecutor(0, ok);
+      await runWithAllowlist(
+        createInput(executor, false, "terraform", true),
+        allowlist,
+      );
+      expect(calls[0].args).toStrictEqual(
+        tfpal.buildArgs(["lock", "--check", passedLockPath!]),
+      );
+      expect(calls).toHaveLength(2);
+    });
+
+    it("passes --terraform-command terragrunt for the untracked lock file outside pull requests", async () => {
+      vi.mocked(git.isFileTracked).mockResolvedValue(false);
+      const executor = createExecutor(0, ok);
+      await runWithAllowlist(
+        createInput(executor, false, "terragrunt", true),
+        allowlist,
+      );
+      expect(calls[0].args).toStrictEqual(
+        tfpal.buildArgs([
+          "lock",
+          "--terraform-command",
+          "terragrunt",
+          passedLockPath!,
+        ]),
+      );
+      expect(calls[1].cmd).toBe("terragrunt");
+      expect(calls[1].args).toStrictEqual([
+        "run",
+        "--",
+        "init",
+        "-input=false",
+        "-lockfile=readonly",
+      ]);
+    });
+
+    it("doesn't put the lock file without providers with terragrunt", async () => {
+      vi.mocked(git.isFileTracked).mockResolvedValue(false);
+      const executor = createExecutor(0, ok);
+      await runWithAllowlist(
+        createInput(executor, true, "terragrunt", true),
+        allowlist,
+      );
+      expect(calls[1].lock).toBeUndefined();
+    });
+
+    it("leaves the lock file generated by tfpal", async () => {
+      vi.mocked(git.isFileTracked).mockResolvedValue(false);
+      const lock = 'provider "registry.terraform.io/hashicorp/null" {}\n';
+      fs.writeFileSync(path.join(workingDir, ".terraform.lock.hcl"), lock);
+      const executor = createExecutor(3, updated);
+      await runWithAllowlist(
+        createInput(executor, true, "terraform", true),
+        allowlist,
+      );
+      expect(readLockFile()).toBe(lock);
+    });
+
+    it.each([true, false])(
+      "fails with the errors of tfpal without init (tracked: %s)",
+      async (tracked) => {
+        vi.mocked(git.isFileTracked).mockResolvedValue(tracked);
+        const executor = createExecutor(1, failed);
+        await expect(
+          runWithAllowlist(
+            createInput(executor, true, "terraform", true),
+            allowlist,
+          ),
+        ).rejects.toThrow("tfpal failed with exit code 1");
+        expect(commit.create).not.toHaveBeenCalled();
+        expect(calls).toHaveLength(1);
+      },
+    );
   });
 });

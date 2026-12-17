@@ -19,6 +19,8 @@ See [Creating a Root Module from a Template](./scaffold-working-directory.md).
 
 See [Lint](./lint.md).
 
+If [provider_allowlist](provider-allowlist.md) is enabled, it applies to modules too. Run `terraform-init` before `test`: see [Modules](provider-allowlist.md#modules).
+
 ## Releasing a Module
 
 Specify the module path and version to generate a GitHub Tag and Release.

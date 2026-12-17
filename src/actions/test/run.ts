@@ -33,6 +33,10 @@ export type RunInput = {
 export const run = async (input: RunInput): Promise<void> => {
   const { config, targetConfig, githubToken, executor } = input;
   const isModule = targetConfig.type === "module";
+  // If provider_allowlist is enabled, terraform-init runs init with -lockfile=readonly and
+  // leaves .terraform.lock.hcl generated from the provider allowlist,
+  // so the test action doesn't run init nor restore .terraform.lock.hcl.
+  const initModule = isModule && !targetConfig.provider_allowlist_enabled;
   const fileSystem = input.fs ?? {
     existsSync: fs.existsSync,
     readFileSync: fs.readFileSync,
@@ -53,7 +57,7 @@ export const run = async (input: RunInput): Promise<void> => {
   // For modules: save lock file state and run terraform init
   let lockFileExisted = false;
   let lockFileContent: string | undefined;
-  if (isModule) {
+  if (initModule) {
     const lockFilePath = path.join(workingDir, ".terraform.lock.hcl");
     if (fileSystem.existsSync(lockFilePath)) {
       lockFileExisted = true;
@@ -146,7 +150,7 @@ export const run = async (input: RunInput): Promise<void> => {
   }
 
   // For modules: handle lock file after tools run
-  if (isModule) {
+  if (initModule) {
     const lockFilePath = path.join(workingDir, ".terraform.lock.hcl");
     if (!lockFileExisted) {
       // Lock file didn't exist before init - delete it if it was created
