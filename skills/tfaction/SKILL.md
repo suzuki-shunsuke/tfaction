@@ -62,7 +62,7 @@ Don't read every reference file. Read only the one that matches the task.
 - [Follow-up PR](references/follow-up-pr.md) — to recover from a failed `terraform apply` by having tfaction create the follow-up pull request.
 - [Automatic PR Branch Updates](references/update-pr-branch.md) — to re-run plan on pull requests touching a root module after it is applied, and to keep pull request branches up to date with the base branch.
 - [Drift Detection](references/drift-detection.md) — to detect divergence between code and real infrastructure and track it as a GitHub Issue per root module. Off by default, enabled per root module.
-- [Module](references/module.md) — to manage a module (not a root module) with tfaction by setting `type: module` in its `tfaction.yaml`.
+- [Module](references/module.md) — to manage a module (not a root module) with tfaction by creating `tfaction_module.yaml` in its directory.
 - [Trigger Terraform When Dependent Local-path Modules Are Updated](references/detect-module-dependency.md) — when a root module is not planned after a local-path module it depends on was changed.
 - [Scaffolding Root Modules and Modules from Templates](references/scaffold-working-directory.md) — to add a workflow that creates new root modules or modules from templates.
 - [tfmigrate](references/tfmigrate.md) — to run state migrations as code, such as moving resources between states.
