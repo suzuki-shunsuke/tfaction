@@ -1,33 +1,33 @@
 {
   "checksums": [
     {
-      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_linux_amd64.tar.gz",
-      "checksum": "3FF57EE1D323CF8CCB836F8FA4E59B9490AEC0EBF596478E90F2DDD796BBB270",
+      "id": "github_release/github.com/cli/cli/v2.108.0/gh_2.108.0_linux_amd64.tar.gz",
+      "checksum": "09E70FD99387E52BE0194131AAFBAC111D3404970CCC0A936F77654BBA5F691E",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_linux_arm64.tar.gz",
-      "checksum": "2AA49071B5CC4665AE6F3AF7D513F874FA9A648DAF0AA4107F0630444FFBCA1F",
+      "id": "github_release/github.com/cli/cli/v2.108.0/gh_2.108.0_linux_arm64.tar.gz",
+      "checksum": "46BB1B078DC84CE817B6A14DC1EEB3E1D7C7E6C16F61A84B73ED8A2F4466DF02",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_macOS_amd64.zip",
-      "checksum": "FDAEB8BC75E2AF94EF5BEB57723C9D7521E546070479DFFA370F98DE95F006BE",
+      "id": "github_release/github.com/cli/cli/v2.108.0/gh_2.108.0_macOS_amd64.zip",
+      "checksum": "6CBEE34B495083414C5D24539741B1CD0628AC96F8EE1007CA205F1A4A3F50C4",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_macOS_arm64.zip",
-      "checksum": "91E143FC21DF77EC3130B7E68711F71075DD6AAE330296F25FC8819A2F574FBE",
+      "id": "github_release/github.com/cli/cli/v2.108.0/gh_2.108.0_macOS_arm64.zip",
+      "checksum": "1D64E18A3B08C9C22109179B4C7E71EFEE59851AFDCF36A67F0DBEDBB77DC509",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_windows_amd64.zip",
-      "checksum": "C3614688F33174151507C695FECDCF6CB66455106A6C6BCD765D6B1EF71C2135",
+      "id": "github_release/github.com/cli/cli/v2.108.0/gh_2.108.0_windows_amd64.zip",
+      "checksum": "FBF16C540C4C167FD0B55DA15E52CD62EE47A36BDB54E3092583699EFF301EF7",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_windows_arm64.zip",
-      "checksum": "1C5EB26BB083AC483871170DFEEFB535803B69A327BBEBEE9B0BAA0CA83B3A20",
+      "id": "github_release/github.com/cli/cli/v2.108.0/gh_2.108.0_windows_arm64.zip",
+      "checksum": "B5C83AB9C836E89EBBE779902495565903B9EDDF98688C7BF4AF8898693C087E",
       "algorithm": "sha256"
     },
     {
