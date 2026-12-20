@@ -738,4 +738,150 @@ describe("run", () => {
       expect(conftestMod.run).not.toHaveBeenCalled();
     });
   });
+
+  describe("available_providers", () => {
+    const getCheckProviders = async () => {
+      const mod = await import("./check-providers");
+      return vi.mocked(mod.checkProviders);
+    };
+    const aws = [{ name: "registry.terraform.io/hashicorp/aws" }];
+
+    it("checks providers if provider_allowlist is disabled and available_providers is unset", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(mockExecutor, undefined, {
+          provider_allowlist_enabled: false,
+        }),
+      );
+      expect(checkProviders).toHaveBeenCalledOnce();
+      expect(checkProviders).toHaveBeenCalledWith(
+        expect.objectContaining({ availableProviders: [] }),
+      );
+    });
+
+    it("checks providers if provider_allowlist is disabled and available_providers is empty", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          { available_providers: [] } as Partial<types.Config>,
+          { provider_allowlist_enabled: false },
+        ),
+      );
+      expect(checkProviders).toHaveBeenCalledOnce();
+    });
+
+    it("checks providers if provider_allowlist is disabled and available_providers is set", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          { available_providers: aws } as Partial<types.Config>,
+          { provider_allowlist_enabled: false },
+        ),
+      );
+      expect(checkProviders).toHaveBeenCalledWith(
+        expect.objectContaining({ availableProviders: aws }),
+      );
+    });
+
+    it("skips the check if provider_allowlist is enabled and available_providers is unset", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(mockExecutor, undefined, {
+          provider_allowlist_enabled: true,
+        }),
+      );
+      expect(checkProviders).not.toHaveBeenCalled();
+    });
+
+    it("skips the check if provider_allowlist is enabled and available_providers is empty", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          { available_providers: [] } as Partial<types.Config>,
+          { provider_allowlist_enabled: true },
+        ),
+      );
+      expect(checkProviders).not.toHaveBeenCalled();
+    });
+
+    it("checks providers if provider_allowlist is enabled and available_providers is set", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          { available_providers: aws } as Partial<types.Config>,
+          { provider_allowlist_enabled: true },
+        ),
+      );
+      expect(checkProviders).toHaveBeenCalledWith(
+        expect.objectContaining({ availableProviders: aws }),
+      );
+    });
+
+    it("skips the check if the target group's empty available_providers overrides the root's", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          {
+            available_providers: aws,
+            target_groups: [
+              { working_directory: "aws/**", available_providers: [] },
+            ],
+          } as unknown as Partial<types.Config>,
+          { provider_allowlist_enabled: true },
+        ),
+      );
+      expect(checkProviders).not.toHaveBeenCalled();
+    });
+
+    it("uses the root's available_providers if the target group doesn't set it", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          {
+            available_providers: aws,
+            target_groups: [{ working_directory: "aws/**" }],
+          } as unknown as Partial<types.Config>,
+          { provider_allowlist_enabled: true },
+        ),
+      );
+      expect(checkProviders).toHaveBeenCalledWith(
+        expect.objectContaining({ availableProviders: aws }),
+      );
+    });
+
+    it("skips the check in a module if provider_allowlist is enabled and available_providers is unset", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(
+          mockExecutor,
+          undefined,
+          { type: "module", provider_allowlist_enabled: true },
+          createMockFs(),
+        ),
+      );
+      expect(checkProviders).not.toHaveBeenCalled();
+    });
+
+    it("doesn't check terragrunt run if the check is skipped", async () => {
+      const checkProviders = await getCheckProviders();
+      await run(
+        createRunInput(mockExecutor, undefined, {
+          provider_allowlist_enabled: true,
+          terraform_command: "terragrunt",
+        }),
+      );
+      expect(checkProviders).not.toHaveBeenCalled();
+      expect(mockExecutor.exec).not.toHaveBeenCalledWith(
+        "terragrunt",
+        ["run", "--help"],
+        expect.anything(),
+      );
+    });
+  });
 });

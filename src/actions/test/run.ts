@@ -83,19 +83,27 @@ export const run = async (input: RunInput): Promise<void> => {
   );
   const availableProviders =
     tg?.available_providers ?? config.available_providers ?? [];
-  const terragruntRunAvailable =
-    tfCommand === "terragrunt" &&
-    (await aqua.checkTerrgruntRun(executor, workingDir));
-  await checkProviders({
-    executor,
-    tfCommand,
-    workingDir,
-    availableProviders,
-    target,
-    githubToken,
-    prNumber: input.prNumber,
-    terragruntRunAvailable,
-  });
+  // If provider_allowlist is enabled, terraform-init already restricts providers to the allowlist,
+  // so available_providers is optional. An empty list means it's unset.
+  // If it's set, providers must satisfy both.
+  if (
+    availableProviders.length > 0 ||
+    !targetConfig.provider_allowlist_enabled
+  ) {
+    const terragruntRunAvailable =
+      tfCommand === "terragrunt" &&
+      (await aqua.checkTerrgruntRun(executor, workingDir));
+    await checkProviders({
+      executor,
+      tfCommand,
+      workingDir,
+      availableProviders,
+      target,
+      githubToken,
+      prNumber: input.prNumber,
+      terragruntRunAvailable,
+    });
+  }
 
   if (!destroy && !isModule) {
     await runConftest(
