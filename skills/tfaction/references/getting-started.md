@@ -70,7 +70,7 @@ target_groups:
 ```
 
 - `plan_workflow_name` is required and specifies the file name (not the workflow name) of the GitHub Actions workflow that runs `terraform plan`.
-- `available_providers` is required and specifies the list of available providers.
+- `available_providers` specifies the list of available providers. It's required unless you enable [provider_allowlist](provider-allowlist.md), which restricts providers by itself.
 - `target_groups` is required and defines root module groups and their specific settings. In this example, we do not apply any special configuration.
 
 ## Install Terraform
