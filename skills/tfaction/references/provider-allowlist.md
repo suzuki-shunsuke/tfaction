@@ -175,6 +175,25 @@ To read the file in another private repository, pass a token with `contents: rea
 
 When it's unset, `github_token` is used.
 
+### available_providers
+
+`available_providers` is optional in root modules and modules where `provider_allowlist` is enabled, because `terraform-init` already rejects providers which aren't in `tf-provider-allowlist-lock.yaml`.
+If `available_providers` is set, the `test` action still checks it, so providers must be in both of them.
+There, an empty list is treated as unset, so you can stop the check only in target groups where `provider_allowlist` is enabled while keeping `available_providers` in the root:
+
+```yaml title="tfaction-root.yaml"
+available_providers:
+  - name: registry.terraform.io/hashicorp/aws
+target_groups:
+  - working_directory: github/**
+    provider_allowlist:
+      enabled: true
+    available_providers: [] # Don't use available_providers in the root
+  - working_directory: aws/** # provider_allowlist is disabled. available_providers in the root is checked
+```
+
+In root modules and modules where `provider_allowlist` is disabled, `available_providers` works as before: if it's unset or empty, every provider is rejected.
+
 ## How terraform-init works
 
 In a root module where `provider_allowlist` is enabled, `terraform-init` works as follows. Modules are slightly different: see [Modules](#modules).
@@ -235,7 +254,7 @@ With `terraform_command: terragrunt`, set `TG_NO_AUTO_INIT=true` in those steps 
 Be careful not to commit the generated `.terraform.lock.hcl` in your own steps, e.g. by `git add -A`.
 
 The `test` action doesn't run `init` in modules where `provider_allowlist` is enabled. It uses `.terraform.lock.hcl` and `.terraform` that `terraform-init` left, so run `terraform-init` before `test` (the workflows in this document already do).
-Otherwise the check of `available_providers` checks nothing in modules without `.terraform.lock.hcl`, and tflint may fail in modules calling remote modules.
+Otherwise the check of `available_providers` (if it's set) checks nothing in modules without `.terraform.lock.hcl`, and tflint may fail in modules calling remote modules.
 In modules where `provider_allowlist` is disabled, the `test` action runs `init` as before.
 
 Drift detection doesn't target modules.
