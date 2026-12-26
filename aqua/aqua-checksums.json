@@ -56,28 +56,28 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.12/tofu_1.13.12_darwin_amd64.tar.gz",
-      "checksum": "B6C95B9491F2C724A9A74C654E71A627A3A81A347543733F47BC2C9BCE7E51AC",
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.13/tofu_1.13.13_darwin_amd64.tar.gz",
+      "checksum": "A6AF28FAD7DA89039391E2B5F9B1FC98EA022C974F839F00B12CAEE41A102530",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.12/tofu_1.13.12_darwin_arm64.tar.gz",
-      "checksum": "12F61C1179823F2026F62C98C47BBB1A877E6A0B31A895ADB864EDE393DAB655",
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.13/tofu_1.13.13_darwin_arm64.tar.gz",
+      "checksum": "ADC367BC4250E6654D937750C45C9D07EAB312ADA42DABBB9C5D52FAAA0E1268",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz",
-      "checksum": "FEBCEBE26EBE2929634B30AF516666AA37CA41A96D327C05282180E3F135EAA7",
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.13/tofu_1.13.13_linux_amd64.tar.gz",
+      "checksum": "A3ABFBE70027D0FE860B3C47D8FB4CDC7C306A74CC7FFAF1761CD7A99234088F",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.12/tofu_1.13.12_linux_arm64.tar.gz",
-      "checksum": "527353C62E14B9204064511E0B41EDF01891E920F4AE916BF729513AC850DDC1",
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.13/tofu_1.13.13_linux_arm64.tar.gz",
+      "checksum": "379DF860E3B0961BB78D25762A6EF2B670A461CF40DF4DA9684221B4D9625A8E",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.12/tofu_1.13.12_windows_amd64.tar.gz",
-      "checksum": "671E55548BFB619793A1BC0F52C01F0F040A7C48696DE4D973689871F429E5B9",
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.13/tofu_1.13.13_windows_amd64.tar.gz",
+      "checksum": "673B2B4CEB26ED53A72FF12F66DEBA083D0F67F6ACEDD37974111A44372173C4",
       "algorithm": "sha256"
     },
     {
