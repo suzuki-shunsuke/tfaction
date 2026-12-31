@@ -1,2 +1,2 @@
 packages:
-  - name: opentofu/opentofu@v1.13.13
+  - name: opentofu/opentofu@v1.13.14
